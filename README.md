@@ -3,7 +3,9 @@
 HTML report for the ECE 4760 (Fall 2026) final project.
 Team: Ashee B Bansaal (ab3235), Nina Drummond (nhd28), Xinrong Zhu (xz875).
 
-Open `index.html` in a browser. Each yellow **TO DO** box marks something still to write; delete the box once its section is done.
+**[Open the report website](https://ashee-b-bansaal.github.io/pat-pat-satellite-report/)**
+
+The site rebuilds about a minute after every push to `main`. To view it offline, open `index.html` in a browser. Each yellow **TO DO** box marks something still to write; delete the box once its section is done.
 
 ## Layout
 
