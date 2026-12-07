@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pat Pat Satellite | ECE 4760 Final Project</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============================================================
+     NAVIGATION
+     ============================================================ -->
+<nav class="toc">
+  <div class="brand">Pat Pat Satellite</div>
+  <div class="course">ECE 4760 Final Project, Fall 2026</div>
+  <ol>
+    <li><a href="#intro">1. Project Introduction</a></li>
+    <li><a href="#high-level">2. High-Level Design</a>
+      <ol>
+        <li><a href="#rationale">Design rationale</a></li>
+        <li><a href="#physics">Physics and math</a></li>
+        <li><a href="#architecture">System architecture</a></li>
+        <li><a href="#logic">System logic</a></li>
+        <li><a href="#tradeoffs">Design trade-offs</a></li>
+        <li><a href="#existing">Existing technologies</a></li>
+      </ol>
+    </li>
+    <li><a href="#hardware">3. Hardware and Mechanical</a>
+      <ol>
+        <li><a href="#hw-schematic">Schematic</a></li>
+        <li><a href="#hw-components">Components</a></li>
+        <li><a href="#hw-gpio">GPIO and interfaces</a></li>
+        <li><a href="#hw-power">Power</a></li>
+        <li><a href="#hw-base">Base and motor</a></li>
+        <li><a href="#hw-body">Body and CAD</a></li>
+        <li><a href="#hw-wings">Solar panels and servos</a></li>
+        <li><a href="#hw-face">OLED, touch, light</a></li>
+        <li><a href="#hw-remote">Wireless controller</a></li>
+        <li><a href="#hw-integration">Integration challenges</a></li>
+      </ol>
+    </li>
+    <li><a href="#software">4. Software Design</a>
+      <ol>
+        <li><a href="#sw-architecture">Firmware architecture</a></li>
+        <li><a href="#sw-motion">Motion control</a></li>
+        <li><a href="#sw-sensors">Sensor processing</a></li>
+        <li><a href="#sw-tracking">Light tracking</a></li>
+        <li><a href="#sw-interaction">Interactive behavior</a></li>
+        <li><a href="#sw-oled">OLED expressions</a></li>
+        <li><a href="#sw-wireless">Wireless communication</a></li>
+        <li><a href="#sw-remote">Remote controller</a></li>
+        <li><a href="#sw-gesture">Gesture control</a></li>
+        <li><a href="#sw-integration">System integration</a></li>
+      </ol>
+    </li>
+    <li><a href="#results">5. Testing and Results</a></li>
+    <li><a href="#challenges">6. Challenges and Iterations</a></li>
+    <li><a href="#conclusions">7. Conclusions</a></li>
+    <li><a href="#ai">8. AI Usage</a></li>
+    <li><a href="#appendices">9. Appendices and References</a>
+      <ol>
+        <li><a href="#appendix-a">Appendix A: Permissions</a></li>
+        <li><a href="#appendix-code">Source code</a></li>
+        <li><a href="#appendix-schematics">Schematics</a></li>
+        <li><a href="#appendix-parts">Parts list</a></li>
+        <li><a href="#appendix-work">Work distribution</a></li>
+        <li><a href="#references">References</a></li>
+      </ol>
+    </li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ============================================================
+     TITLE
+     ============================================================ -->
+<header class="title">
+  <h1>Pat Pat Satellite</h1>
+  <p class="soundbite">[One-sentence sound bite: what the satellite is and does.]</p>
+  <div class="meta">
+    Ashee B Bansaal (ab3235) &middot; Nina Drummond (nhd28) &middot; Xinrong Zhu (xz875)<br>
+    ECE 4760: Digital Systems Design Using Microcontrollers, Cornell University, Fall 2026
+  </div>
+</header>
+
+<!-- ============================================================
+     1. PROJECT INTRODUCTION
+     ============================================================ -->
+<section id="intro">
+  <h2><span class="num">1.</span>Project Introduction</h2>
+
+  <div class="todo">Write this section last, once the rest is settled.
+    <ul>
+      <li>One-sentence project description (the sound bite above).</li>
+      <li>Project motivation and inspiration.</li>
+      <li>Project objectives and functionality.</li>
+      <li>Overview of the final product.</li>
+    </ul>
+  </div>
+
+  <div class="row">
+    <figure>
+      <div class="slot">Final product photograph<br>(images/final_product.jpg)</div>
+      <figcaption>Figure 1. The finished Pat Pat Satellite.</figcaption>
+    </figure>
+    <figure>
+      <div class="slot video">Demonstration video<br>(YouTube embed or link)</div>
+      <figcaption>Figure 2. Demonstration video.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================
+     2. HIGH-LEVEL DESIGN
+     ============================================================ -->
+<section id="high-level">
+  <h2><span class="num">2.</span>High-Level Design</h2>
+
+  <h3 id="rationale">2.1 Design rationale</h3>
+  <div class="todo">Why we designed the satellite and chose its functionalities.</div>
+
+  <h3 id="physics">2.2 Physics and mathematical model</h3>
+  <div class="todo">Rotational dynamics, reaction wheel, PID control, light tracking and the equations behind them.</div>
+  <h4>Rotational dynamics and the reaction wheel</h4>
+  <div class="eq">[Equation: conservation of angular momentum, I<sub>body</sub>&omega;<sub>body</sub> + I<sub>wheel</sub>&omega;<sub>wheel</sub> = const]</div>
+  <h4>Control law</h4>
+  <div class="eq">[Equation: PID / controller used]</div>
+  <h4>Light tracking</h4>
+  <div class="eq">[Equation: sun-angle estimate from the light sensors]</div>
+
+  <h3 id="architecture">2.3 System architecture</h3>
+  <div class="todo">Overall block diagram showing the hardware and software subsystems.</div>
+  <figure>
+    <div class="slot">System block diagram<br>(images/block_diagram.png)</div>
+    <figcaption>Figure 3. System block diagram.</figcaption>
+  </figure>
+
+  <h3 id="logic">2.4 System logic</h3>
+  <div class="todo">Operating modes and how the subsystems interact.</div>
+  <table>
+    <caption>Table 1. Operating modes</caption>
+    <tr><th>Mode</th><th>Entered when</th><th>What the satellite does</th><th>Left when</th></tr>
+    <tr><td>[e.g. AUTO]</td><td></td><td></td><td></td></tr>
+    <tr><td>[e.g. MANUAL]</td><td></td><td></td><td></td></tr>
+    <tr><td>[e.g. DANCE]</td><td></td><td></td><td></td></tr>
+    <tr><td>[e.g. STOP]</td><td></td><td></td><td></td></tr>
+  </table>
+
+  <h3 id="tradeoffs">2.5 Design trade-offs</h3>
+  <div class="todo">Hardware and software choices, alternative approaches and constraints.</div>
+  <table>
+    <caption>Table 2. Design trade-offs</caption>
+    <tr><th>Decision</th><th>Options considered</th><th>Chosen</th><th>Why</th></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+  </table>
+
+  <h3 id="existing">2.6 Existing technologies</h3>
+  <div class="todo">Related designs, patents, copyrights and trademarks.</div>
+</section>
+
+<!-- ============================================================
+     3. HARDWARE AND MECHANICAL DESIGN
+     ============================================================ -->
+<section id="hardware">
+  <h2><span class="num">3.</span>Hardware and Mechanical Design</h2>
+
+  <h3 id="hw-schematic">3.1 Overall electrical schematic</h3>
+  <figure>
+    <div class="slot">Full schematic<br>(images/schematic.png)</div>
+    <figcaption>Figure 4. Overall electrical schematic.</figcaption>
+  </figure>
+
+  <h3 id="hw-components">3.2 Components and their functions</h3>
+  <table>
+    <caption>Table 3. Components</caption>
+    <tr><th>Component</th><th>Part number</th><th>Function</th></tr>
+    <tr><td>Microcontroller</td><td>Raspberry Pi Pico 2 W (RP2350)</td><td></td></tr>
+    <tr><td></td><td></td><td></td></tr>
+  </table>
+
+  <h3 id="hw-gpio">3.3 GPIO assignments and communication interfaces</h3>
+  <table>
+    <caption>Table 4. GPIO map</caption>
+    <tr><th>Board</th><th>GPIO</th><th>Pin</th><th>Connected to</th><th>Interface</th></tr>
+    <tr><td>Satellite</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Remote</td><td></td><td></td><td></td><td></td></tr>
+  </table>
+
+  <h3 id="hw-power">3.4 Power supply and distribution</h3>
+  <div class="todo">Battery, 5 V converter, motor supply, servo supply, decoupling and bulk capacitors, common ground.</div>
+  <figure>
+    <div class="slot">Power distribution diagram<br>(images/power.png)</div>
+    <figcaption>Figure 5. Power distribution.</figcaption>
+  </figure>
+
+  <h3 id="hw-base">3.5 Rotating base and motor assembly</h3>
+  <div class="todo">Bearing and base, reaction wheel, motor and driver, position sensor.</div>
+
+  <h3 id="hw-body">3.6 Satellite body and 3D-printed CAD design</h3>
+  <div class="row">
+    <figure><div class="slot">CAD render</div><figcaption>Figure 6. CAD render of the body.</figcaption></figure>
+    <figure><div class="slot">Photo of printed body</div><figcaption>Figure 7. Printed and assembled body.</figcaption></figure>
+  </div>
+
+  <h3 id="hw-wings">3.7 Solar panels and servo mechanisms</h3>
+  <div class="todo">Solar panel wings, servos, how panel output is measured.</div>
+
+  <h3 id="hw-face">3.8 OLED, touch and light-sensing hardware</h3>
+  <div class="todo">OLED display, touch sensor, light sensors: wiring and placement.</div>
+
+  <h3 id="hw-remote">3.9 Wireless controller hardware and enclosure</h3>
+  <div class="todo">Remote Pico, controller input, enclosure CAD.</div>
+  <div class="row">
+    <figure><div class="slot">Controller CAD render</div><figcaption>Figure 8. Controller enclosure CAD.</figcaption></figure>
+    <figure><div class="slot">Controller photo</div><figcaption>Figure 9. Built controller.</figcaption></figure>
+  </div>
+
+  <h3 id="hw-integration">3.10 Mechanical and electrical integration challenges</h3>
+  <div class="todo">What was hard to fit, wire or power together, and how it was solved.</div>
+</section>
+
+<!-- ============================================================
+     4. SOFTWARE DESIGN
+     ============================================================ -->
+<section id="software">
+  <h2><span class="num">4.</span>Software Design</h2>
+  <div class="todo">As in the earlier labs, use execution-routine tables, architecture diagrams, state machines and
+    flowcharts, parameter and design-decision tables, and explain the important or tricky code.</div>
+
+  <h3 id="sw-architecture">4.1 Overall firmware architecture</h3>
+  <div class="todo">Program structure, execution routines, timing and communication between modules (cores, threads, interrupts, shared data).</div>
+  <figure>
+    <div class="slot">Software architecture diagram<br>(images/sw_architecture.png)</div>
+    <figcaption>Figure 10. Firmware architecture.</figcaption>
+  </figure>
+  <table>
+    <caption>Table 5. Execution routines</caption>
+    <tr><th>Routine</th><th>Board / core</th><th>Trigger</th><th>Rate</th><th>Job</th></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+
+  <h3 id="sw-motion">4.2 Motion control</h3>
+  <div class="todo">Motor control, reaction wheel and PID implementation.</div>
+  <table>
+    <caption>Table 6. Control parameters</caption>
+    <tr><th>Parameter</th><th>Value</th><th>How it was chosen</th></tr>
+    <tr><td></td><td></td><td></td></tr>
+  </table>
+
+  <h3 id="sw-sensors">4.3 Sensor processing</h3>
+  <div class="todo">IMU, light sensing and any signal processing (filtering, calibration).</div>
+
+  <h3 id="sw-tracking">4.4 Autonomous light tracking</h3>
+  <div class="todo">How the light source is detected and how the satellite turns to face it.</div>
+
+  <h3 id="sw-interaction">4.5 Interactive behavior</h3>
+  <div class="todo">Touch, movement detection and behavioral states.</div>
+
+  <h3 id="sw-oled">4.6 OLED expressions</h3>
+  <div class="todo">Facial expressions, animations and the state transitions between them.</div>
+  <figure>
+    <div class="slot">Expression state machine</div>
+    <figcaption>Figure 11. Expression state machine.</figcaption>
+  </figure>
+
+  <h3 id="sw-wireless">4.7 Wireless communication</h3>
+  <div class="todo">Pico-to-Pico networking, command protocol and the receiver implementation.</div>
+  <table>
+    <caption>Table 7. Command packet format</caption>
+    <tr><th>Field</th><th>Bytes</th><th>Meaning</th></tr>
+    <tr><td></td><td></td><td></td></tr>
+  </table>
+
+  <h3 id="sw-remote">4.8 Remote controller</h3>
+  <div class="todo">Controller input processing, buttons and manual control.</div>
+
+  <h3 id="sw-gesture">4.9 Gesture control</h3>
+  <div class="todo">Meta Neural Band exploration and any implemented functionality, if applicable. Remove this subsection if not used.</div>
+
+  <h3 id="sw-integration">4.10 System integration</h3>
+  <div class="todo">Mode arbitration and coordination between the subsystems (who wins when remote, auto-tracking and touch disagree).</div>
+  <figure>
+    <div class="slot">Top-level state machine / flowchart</div>
+    <figcaption>Figure 12. Mode arbitration.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================================================
+     5. TESTING AND RESULTS
+     ============================================================ -->
+<section id="results">
+  <h2><span class="num">5.</span>Testing and Results</h2>
+  <div class="todo">Test each subsystem on its own and the fully integrated product. Report only measurements we actually take.
+    For each: test procedure, results table, plots, scope traces where relevant, photo or video evidence, and analysis.</div>
+
+  <table>
+    <caption>Table 8. Test plan</caption>
+    <tr><th>Category</th><th>Measurements</th><th>Procedure</th><th>Result</th></tr>
+    <tr><td>Motion control</td><td>Settling time, overshoot, stability, angular error</td><td></td><td></td></tr>
+    <tr><td>Light tracking</td><td>Alignment accuracy, response time</td><td></td><td></td></tr>
+    <tr><td>Wireless communication</td><td>Latency, packet delivery, range, reliability</td><td></td><td></td></tr>
+    <tr><td>Remote controller</td><td>Input responsiveness, command accuracy</td><td></td><td></td></tr>
+    <tr><td>Interactive behavior</td><td>Touch detection, response consistency</td><td></td><td></td></tr>
+    <tr><td>OLED display</td><td>Animation responsiveness, state transitions</td><td></td><td></td></tr>
+    <tr><td>Mechanical design</td><td>Stability, component fit, movement reliability</td><td></td><td></td></tr>
+    <tr><td>Integration</td><td>Mode transitions, subsystems running together</td><td></td><td></td></tr>
+    <tr><td>Safety</td><td>Motor limits, emergency stop, connection-loss behavior</td><td></td><td></td></tr>
+    <tr><td>Usability</td><td>Ease of interaction, user experience</td><td></td><td></td></tr>
+  </table>
+
+  <h3 id="res-motion">5.1 Motion control</h3>
+  <h3 id="res-tracking">5.2 Light tracking</h3>
+  <h3 id="res-wireless">5.3 Wireless communication</h3>
+  <h3 id="res-remote">5.4 Remote controller</h3>
+  <h3 id="res-interaction">5.5 Interactive behavior</h3>
+  <h3 id="res-oled">5.6 OLED display</h3>
+  <h3 id="res-mechanical">5.7 Mechanical design</h3>
+  <h3 id="res-integration">5.8 Integration</h3>
+  <h3 id="res-safety">5.9 Safety</h3>
+  <h3 id="res-usability">5.10 Usability</h3>
+</section>
+
+<!-- ============================================================
+     6. CHALLENGES AND DESIGN ITERATIONS
+     ============================================================ -->
+<section id="challenges">
+  <h2><span class="num">6.</span>Challenges and Design Iterations</h2>
+  <div class="todo">The course requires a discussion of what did not work.
+    <ul>
+      <li>Initial design versus final implementation.</li>
+      <li>Hardware and mechanical failures.</li>
+      <li>Software debugging challenges.</li>
+      <li>Communication and integration issues.</li>
+      <li>Meta Neural Band integration challenges.</li>
+      <li>Alternative approaches and fallback solutions.</li>
+      <li>Reasons behind major design changes.</li>
+    </ul>
+  </div>
+  <table>
+    <caption>Table 9. Proposal versus final design</caption>
+    <tr><th>Part</th><th>Proposed</th><th>Final</th><th>Why it changed</th></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============================================================
+     7. CONCLUSIONS
+     ============================================================ -->
+<section id="conclusions">
+  <h2><span class="num">7.</span>Conclusions</h2>
+  <h3 id="concl-results">7.1 Results versus objectives</h3>
+  <div class="todo">Final results against the original objectives; what we implemented successfully.</div>
+  <h3 id="concl-limits">7.2 Limitations and future work</h3>
+  <div class="todo">Limitations of the final product, possible improvements, what we would do differently.</div>
+  <h3 id="concl-standards">7.3 Applicable standards</h3>
+  <div class="todo">E.g. FCC Part 15 for the Wi-Fi/Bluetooth radio, LiPo battery handling.</div>
+  <h3 id="concl-safety">7.4 Safety considerations</h3>
+  <h3 id="concl-ip">7.5 Intellectual property considerations</h3>
+  <div class="todo">Reused code and designs (course demos, libraries and their licenses), public-domain code, patents and trademarks.</div>
+</section>
+
+<!-- ============================================================
+     8. AI USAGE DOCUMENTATION
+     ============================================================ -->
+<section id="ai">
+  <h2><span class="num">8.</span>AI Usage Documentation</h2>
+  <div class="todo">Required for the final project. Each team member documents their own AI use.
+    <ul>
+      <li>Where AI tools were used.</li>
+      <li>How they helped with code, debugging, design or documentation.</li>
+      <li>How AI output was checked and changed.</li>
+      <li>Limitations or inaccuracies we ran into.</li>
+    </ul>
+  </div>
+  <table>
+    <caption>Table 10. AI-assisted changes</caption>
+    <tr><th>Member</th><th>Tool</th><th>Asked for</th><th>Lines + / &minus;</th><th>Accepted?</th><th>How verified</th></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============================================================
+     9. APPENDICES AND REFERENCES
+     ============================================================ -->
+<section id="appendices">
+  <h2><span class="num">9.</span>Appendices and References</h2>
+
+  <h3 id="appendix-a">Appendix A: Permissions</h3>
+  <div class="todo">Both statements are required whether or not we opt in (missing either costs 5 points).
+    Keep one sentence from each pair and delete the other.</div>
+  <p class="permission">The group approves this report for inclusion on the course website.<br>
+    <em>or</em><br>
+    The group does not approve this report for inclusion on the course website.</p>
+  <p class="permission">The group approves the video for inclusion on the course youtube channel.<br>
+    <em>or</em><br>
+    The group does not approve the video for inclusion on the course youtube channel.</p>
+
+  <h3 id="appendix-code">Appendix B: Source code</h3>
+  <div class="todo">Complete, commented C and other program files. Link the files in code/ and/or paste listings below.</div>
+  <details>
+    <summary>Satellite firmware</summary>
+    <pre><code>// paste or link satellite code</code></pre>
+  </details>
+  <details>
+    <summary>Remote controller firmware</summary>
+    <pre><code>// paste or link remote code</code></pre>
+  </details>
+
+  <h3 id="appendix-schematics">Appendix C: Schematics</h3>
+  <figure>
+    <div class="slot">Final schematics</div>
+    <figcaption>Figure 13. Final electrical schematics.</figcaption>
+  </figure>
+
+  <h3 id="appendix-parts">Appendix D: Parts list</h3>
+  <table>
+    <caption>Table 11. Parts and cost</caption>
+    <tr><th>Part</th><th>Part number</th><th>Qty</th><th>Unit cost</th><th>Total</th><th>Source</th></tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><th colspan="4">Total</th><th></th><th></th></tr>
+  </table>
+
+  <h3 id="appendix-work">Appendix E: Work distribution</h3>
+  <table>
+    <caption>Table 12. Contributions</caption>
+    <tr><th>Member</th><th>Specific contributions</th></tr>
+    <tr><td>Ashee B Bansaal (ab3235)</td><td></td></tr>
+    <tr><td>Nina Drummond (nhd28)</td><td></td></tr>
+    <tr><td>Xinrong Zhu (xz875)</td><td></td></tr>
+  </table>
+  <figure>
+    <div class="slot">Group photo</div>
+    <figcaption>Figure 14. The team.</figcaption>
+  </figure>
+
+  <h3 id="references">References</h3>
+  <div class="todo">Datasheets, libraries, borrowed code and other sources.</div>
+  <ol>
+    <li>V. Hunter Adams, ECE 4760 course materials and RP2040/RP2350 demo code.</li>
+    <li>Raspberry Pi Ltd., RP2350 Datasheet.</li>
+  </ol>
+</section>
+
+<footer>
+  Pat Pat Satellite &middot; ECE 4760 Final Project &middot; Cornell University, Fall 2026
+</footer>
+
+</main>
+</body>
+</html>
