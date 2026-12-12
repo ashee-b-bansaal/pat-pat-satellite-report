@@ -226,65 +226,141 @@
      ============================================================ -->
 <section id="software">
   <h2><span class="num">4.</span>Software Design</h2>
-  <div class="todo">As in the earlier labs, use execution-routine tables, architecture diagrams, state machines and
-    flowcharts, parameter and design-decision tables, and explain the important or tricky code.</div>
+
+  <p class="draft-note"><strong>Draft provenance:</strong> AI-assisted technical write-up prepared with ChatGPT on December 11, 2026, from the team’s source code and test records; review against the final hardware before submission. Firmware references below point to the December report snapshot (<a href="https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07">876f7e8</a>). The root-level <code>satellite/</code> is an earlier prototype; the full implementation is in <code>satellite_combined/</code>.</p>
 
   <h3 id="sw-architecture">4.1 Overall firmware architecture</h3>
-  <div class="todo">Program structure, execution routines, timing and communication between modules (cores, threads, interrupts, shared data).</div>
+  <p>We wrote the application in C using the Pico SDK and the course protothread library. The final design divides the system between two Pico 2 W boards: the remote runs the Bluetooth gamepad interface and a UDP client, while the satellite runs the access point and the actual motion and interaction logic. The satellite is responsible for interpreting and limiting requests; the controller does not directly write a PWM duty cycle. This separation allows the same motor controller to be used for both autonomous light tracking and manual control.</p>
+  <p>The main architectural change during integration was the allocation of the satellite's two cores. In the earlier <code>satellite/main.c</code> prototype, the network and control ran on core 0 and the face ran on core 1. In <code>satellite_combined/src/main.c</code>, core 1 instead owns the motor loop and the I²C1 bus; core 0 owns the high-level controller, I²C0 peripherals, display and network polling. Keeping the two I²C buses on separate cores avoids simultaneous transactions on a single bus and prevents a slow OLED write from directly blocking motor commutation.</p>
   <figure>
-    <div class="slot">Software architecture diagram<br>(images/sw_architecture.png)</div>
-    <figcaption>Figure 10. Firmware architecture.</figcaption>
+    <div class="architecture">
+      <div class="arch-block"><strong>EasySMX X15</strong><small>Stick, triggers, buttons, rumble</small></div>
+      <div class="arch-arrow">Bluetooth HID ↕</div>
+      <div class="arch-block"><strong>Remote Pico 2 W</strong><small>Bluepad32 → input mapping → command encoder</small><small>ACK receiver → status LEDs / haptic feedback</small></div>
+      <div class="arch-arrow">UDP command 16 B ↓ &nbsp; ↑ ACK / telemetry 18 B</div>
+      <div class="arch-dual">
+        <div class="arch-block"><strong>Satellite core 0 · 100 Hz</strong><small>Protocol and arbitration → pointing / manual rate controller</small><small>I²C0: gyro, rear light, ADS1115, body encoder, OLED</small><small>Touch → face, wing commands; Wi-Fi polling</small></div>
+        <div class="arch-arrow arch-side">↔<small>target / status</small></div>
+        <div class="arch-block"><strong>Satellite core 1 · 5 kHz</strong><small>Rotor encoder → motor alignment and SVPWM</small><small>1 kHz wheel speed PI loop</small><small>I²C1: wheel AS5600, front light sensors</small></div>
+      </div>
+      <div class="arch-arrow">↓ OLED, wing servos &nbsp;&nbsp; ↓ motor driver / wheel</div>
+    </div>
+    <figcaption>Figure 10. Final combined firmware execution architecture. Rates are configured targets, not measured timing.</figcaption>
   </figure>
   <table>
-    <caption>Table 5. Execution routines</caption>
-    <tr><th>Routine</th><th>Board / core</th><th>Trigger</th><th>Rate</th><th>Job</th></tr>
-    <tr><td></td><td></td><td></td><td></td><td></td></tr>
+    <caption>Table 5. Execution routines and intended timing</caption>
+    <thead><tr><th>Routine</th><th>Board / core</th><th>Trigger</th><th>Period / rate</th><th>Job</th></tr></thead>
+    <tbody>
+      <tr><td><code>thread_input()</code></td><td>Remote / 0</td><td>Protothread</td><td>10 ms (100 Hz)</td><td>Copy controller state, dead zones, button edges.</td></tr>
+      <tr><td><code>thread_tx()</code></td><td>Remote / 0</td><td>Protothread</td><td>50 ms (20 Hz); 20 ms in bench test</td><td>Transmit rates, one-shot commands or heartbeat.</td></tr>
+      <tr><td><code>thread_link()</code></td><td>Remote / 0</td><td>Protothread</td><td>100 ms</td><td>Connection state, recovery, LEDs and rumble.</td></tr>
+      <tr><td><code>thread_stats()</code></td><td>Remote / 0</td><td>Protothread</td><td>5 s</td><td>Print cumulative command delivery and RTT statistics.</td></tr>
+      <tr><td><code>cmd_recv()</code>, <code>link_poll()</code></td><td>Satellite / 0</td><td>UDP callback within main loop</td><td>On arrival / 10 ms nominal</td><td>Validate commands, acknowledge and poll network.</td></tr>
+      <tr><td><code>remote_step()</code>, <code>control_step()</code></td><td>Satellite / 0</td><td>Main loop</td><td>10 ms (100 Hz)</td><td>Arbitrate requested mode and calculate wheel-speed target.</td></tr>
+      <tr><td><code>sensors_read_gyro()</code>, <code>sensors_read_adc()</code></td><td>Satellite / 0</td><td>Main loop</td><td>10 ms</td><td>Update gyro and pipeline ADC conversions; rear light/body angle alternate at 20 ms each.</td></tr>
+      <tr><td><code>face_step()</code>, <code>oled_send_page()</code></td><td>Satellite / 0</td><td>Every third tick / every tick</td><td>30 ms / 10 ms</td><td>Update expression and touch, transmit one OLED page; full frame 80 ms.</td></tr>
+      <tr><td><code>wings_step()</code></td><td>Satellite / 0</td><td>Main loop</td><td>10 ms; tracking step 400 ms</td><td>Servo-angle targets, light-power optimization and gesture overlay.</td></tr>
+      <tr><td><code>core1_main()</code>, <code>speed_loop()</code></td><td>Satellite / 1</td><td>Timed loop</td><td>200 µs / 1 ms</td><td>Encoder feedback, phase duty cycles, speed PI and front-sensor reads.</td></tr>
+    </tbody>
   </table>
+  <p>The main satellite loop advances a deadline by 10 ms each iteration and sleeps until it. The motor loop uses a separate 200 µs deadline, recording worst execution time and missed ticks. The shared motor target and status fields connect the two loops. In the integrated code, the network callback executes inside core 0's <code>link_poll()</code>, meaning the receiver and application mode logic run sequentially rather than racing each other. Periodic telemetry is sent every 100 ms when an owner is present.</p>
 
   <h3 id="sw-motion">4.2 Motion control</h3>
-  <div class="todo">Motor control, reaction wheel and PID implementation.</div>
-  <table>
-    <caption>Table 6. Control parameters</caption>
-    <tr><th>Parameter</th><th>Value</th><th>How it was chosen</th></tr>
-    <tr><td></td><td></td><td></td></tr>
+  <p>The motion subsystem uses a three-phase brushless reaction wheel rather than directly driving the base. Accelerating the wheel produces a torque on the satellite in the opposite direction. The orientation controller therefore works on body angular rate, feeding a target wheel velocity to the inner motor controller. The distinction between the wheel rotating and the satellite rotating is important: the wheel encoder measures rotor angle relative to the motor; the MPU-6050 gyro measures the body.</p>
+  <div class="eq">I<sub>b</sub>ω<sub>b</sub> + I<sub>w</sub>ω<sub>w,absolute</sub> ≈ constant &nbsp; (neglecting external torque); &nbsp; τ<sub>b</sub> = −τ<sub>w</sub></div>
+  <p>In the rate controller (<code>pointing.c</code>, <code>ours/drive.c</code>), let <em>e</em><sub>ω</sub> = ω<sub>desired</sub> − ω<sub>gyro</sub>. The proportional and bounded integral terms estimate the body acceleration needed for this rate. The command is integrated into a wheel angular velocity with the opposite sign:</p>
+  <div class="eq">τ<sub>b</sub> = I<sub>b</sub>(K<sub>p,rate</sub>e<sub>ω</sub> + z), &nbsp;
+  ω<sub>w,cmd</sub>[k+1] = clamp(ω<sub>w,cmd</sub>[k] − (τ<sub>b</sub>/I<sub>w</sub>)Δt)</div>
+  <p>Here <em>z</em> is a bounded integral-like acceleration term. When the body is nearly stationary but a turn is requested, it grows in the direction of the desired turn to overcome static friction. When the measured rate exceeds the request in the same direction, the term decays quickly to reduce overshoot. When no turn is requested, the algorithm gradually unloads the wheel against bearing friction; it reduces unloading when body motion is detected.</p>
+  <p>The inner loop estimates wheel velocity from unwrapped AS5600 increments and uses PI control of the wheel-speed error to choose a quadrature voltage. <code>foc_math.c</code> converts the voltage vector into three phase duties with space-vector PWM. The alignment routine must first observe rotor motion and determine the electrical/encoder relationship; failure prevents closed-loop operation. The separate bench firmware can exercise open-loop wheel motion without claiming valid encoder feedback. Encoder failure and its consequence are discussed in Section 5.1.</p>
+  <table><caption>Table 6. Configured control parameters in <code>satellite_combined/src/config.h</code></caption>
+    <tr><th>Parameter</th><th>Value</th><th>Role / provenance</th></tr>
+    <tr><td>Inner motor period; speed-loop divider</td><td>200 µs; 5</td><td>5 kHz phase loop, 1 kHz speed loop.</td></tr>
+    <tr><td>PWM carrier frequency</td><td>25 kHz</td><td>Phase-correct PWM.</td></tr>
+    <tr><td>Body rate gains K<sub>p</sub>, K<sub>i</sub></td><td>5 s⁻¹; 2 s⁻²</td><td>Configured modeled rate loop; not hardware-tuned values.</td></tr>
+    <tr><td>Angle proportional gain</td><td>1.5 s⁻¹</td><td>Angle error to requested body rate.</td></tr>
+    <tr><td>Body/wheel inertia estimates</td><td>1.24 × 10⁻³ / 1.71 × 10⁻⁴ kg·m²</td><td>Model design constants; not measured in the assembled prototype.</td></tr>
+    <tr><td>Wheel reference limit / trip threshold</td><td>2,000 / 2,600 rpm</td><td>Configured limits, not experimentally verified maximum safe speeds.</td></tr>
+    <tr><td>Manual body-rate limit</td><td>30°/s</td><td>Remote protocol limit; not measured achieved rotation.</td></tr>
+    <tr><td>Light lock / unlock thresholds</td><td>1.5° / 3°</td><td>Hysteresis prevents oscillation around the target.</td></tr>
+    <tr><td>Alignment voltage</td><td>2 → 4 V</td><td>Attempted during bring-up; did not resolve the encoder fault.</td></tr>
   </table>
 
   <h3 id="sw-sensors">4.3 Sensor processing</h3>
-  <div class="todo">IMU, light sensing and any signal processing (filtering, calibration).</div>
+  <p>On I²C0 the MPU-6050 reports a signed 16-bit Z-axis gyro sample. At the configured ±250°/s range, the conversion is 131 counts per degree per second. A stationary startup calibration estimates the zero-rate bias; the converted bias-corrected rate is used in radians per second. The bottom AS5600 provides an independent body angle in the status/log output, while the motor AS5600 is used for commutation and velocity. Its 12-bit reading corresponds to 360°/4096 ≈ 0.0879° per count; differences must be unwrapped at the 0/4095 boundary.</p>
+  <p>Three BH1750 sensors measure illumination rather than assuming that the solar cells themselves are well-matched. Front-left and front-right are on opposite sides of the nose; the rear sensor measures background light and helps identify a light behind the satellite. The drivers convert readings to lux. The ADS1115 samples each wing's load voltage using a single-shot conversion initiated on one control tick and read on a subsequent tick. The firmware adjusts the input range to avoid clipping while retaining sensitivity. The wings’ estimated electrical power is P = V²/47 Ω. The battery-divider input is disabled in this build (<code>VBAT_SENSE=0</code>), so the virtual energy display must not be interpreted as measured battery state.</p>
 
   <h3 id="sw-tracking">4.4 Autonomous light tracking</h3>
-  <div class="todo">How the light source is detected and how the satellite turns to face it.</div>
+  <p>The proposed V-shaped solar-panel angle estimate evolved into dedicated light sensing. With two front sensors aimed ±45° relative to the nose, their ideal cosine responses for a source offset θ satisfy L − R ∝ sin θ and L + R ∝ cos θ. The rear reading is used to estimate ambient light, capped by the smaller front reading to avoid a negative corrected denominator:</p>
+  <div class="eq">b = min(L,R,B), &nbsp; θ̂ = atan2(L − R, L + R − 2b)</div>
+  <p>If every sensor is below the dark threshold (80 lux in the configuration), the light is classified as absent; if B is brighter than both front channels, it is classified as behind. The search mode turns the body until the source reaches the front field of view. In front view, the proportional angle controller requests rate, then the body-rate controller described above requests wheel speed. A lock threshold and a larger release threshold prevent rapid switching. An unload state reserves wheel-speed headroom. These are implemented states rather than measured performance guarantees.</p>
+  <p>Each wing is controlled separately (<code>wings.c</code>). After a coarse sweep, the software compares power at each servo angle, continuing in the improving direction and reversing/reducing the step when power decreases beyond the noise band. A dark condition holds the wing until light returns. The chosen servo-angle range is ±85°, with 50 Hz PWM. The point controller and wing optimization solve different problems: body azimuth faces the light; wing angle improves illumination on each panel.</p>
 
   <h3 id="sw-interaction">4.5 Interactive behavior</h3>
-  <div class="todo">Touch, movement detection and behavioral states.</div>
+  <p>A TTP223 touch sensor provides a digital input on GP9 in the combined build. The firmware samples it in <code>face_step()</code>, requires 30 ms of stability, and acts on rising transitions instead of repeating a reaction for every sample of a held touch. An isolated pat chooses a happy, confused or tired reaction. Repeated touches within a 1.2 s streak make the satellite annoyed after five; a 1 s cooldown avoids constantly changing expressions. Normal reactions last 1.4 s and annoyed reactions 2.2 s. Touch also triggers a wing gesture and a 600 ms telemetry flag.</p>
+  <p>Because the physical divider was not fitted, we represented tiredness as a behavioral score, not battery charge. Each new pat adds five points, running the wheel adds one point per second, and after five seconds inactive the score decreases by two points per second. The bounded 0–100 score uses thresholds of 80 to enter tired and 40 to recover; this hysteresis makes the transition persistent. The resulting virtual pet states do not replace low-voltage protection.</p>
 
   <h3 id="sw-oled">4.6 OLED expressions</h3>
-  <div class="todo">Facial expressions, animations and the state transitions between them.</div>
-  <figure>
-    <div class="slot">Expression state machine</div>
-    <figcaption>Figure 11. Expression state machine.</figcaption>
-  </figure>
+  <p>The 128 × 64 monochrome SSD1306 frame occupies 1,024 bytes. Xinrong's face renderer draws rounded shapes, blinks, eye movements and mood-specific expressions in a framebuffer. Fixed-point easing moves the eyes between positions; randomized gaze and blink timing make idle movement less repetitive. The default face is Xinrong's; a serial command can select Nina's alternate eye renderer.</p>
+  <p>The final implementation sends one 128-byte display page per 10 ms tick instead of a complete frame synchronously. At 400 kHz, a 129-byte data write takes at least 129 × 9 / 400,000 ≈ 2.90 ms (including ACK bits), more than the previous 2 ms timeout. That timeout cut off the right of the frame and left old pixels. We increased the OLED data-write timeout to 6 ms and added page/error counters. This addresses the transfer-length issue without claiming a measured frame deadline: the nominal full refresh is 80 ms, or 12.5 frames/s.</p>
+  <figure><div class="flow-stack">
+    <div class="flow-node"><strong>Sample touch and satellite state</strong><br>Debounced event + remote / light / energy snapshot</div>
+    <div class="arch-arrow">↓</div>
+    <div class="flow-node"><strong>Priority expression selection</strong><br>Active touch reaction → dance → fault → light lock → sleep / eclipse → tired → default gaze</div>
+    <div class="arch-arrow">↓</div>
+    <div class="flow-node"><strong>Render 1,024-byte frame</strong><br>Eased gaze, blink and visible emotion</div>
+    <div class="arch-arrow">↓</div>
+    <div class="flow-node"><strong>Transmit one page per tick</strong><br>8 pages → next complete frame</div>
+  </div><figcaption>Figure 11. Expression selection and display pipeline in the combined implementation. Touch temporarily overrides the rendered face, not the motor's fault interlock.</figcaption></figure>
 
   <h3 id="sw-wireless">4.7 Wireless communication</h3>
-  <div class="todo">Pico-to-Pico networking, command protocol and the receiver implementation.</div>
-  <table>
-    <caption>Table 7. Command packet format</caption>
-    <tr><th>Field</th><th>Bytes</th><th>Meaning</th></tr>
-    <tr><td></td><td></td><td></td></tr>
+  <p>The satellite creates its own local Wi-Fi access point, avoiding reliance on campus network infrastructure, and the remote joins as a station. We selected UDP rather than TCP for small, frequently updated control messages: a newer stick position is more useful than retransmitting each old position. However, one-shot actions such as AUTO and STOP require confirmation, so we implemented an application-level acknowledgment, sequence numbers and bounded retries.</p>
+  <p>Both boards use the shared <code>common/protocol.h/.c</code>. Multibyte fields are serialized explicitly in big-endian order instead of sending the raw C structure, eliminating dependence on padding and native byte ordering. CRC-16/CCITT-FALSE detects accidental corruption. The decoder checks length, magic bytes, protocol version, CRC, command type and range before the controller applies a message.</p>
+  <table><caption>Table 7. Remote command packet format (UDP 5000, 16 bytes)</caption>
+    <tr><th>Offset</th><th>Field</th><th>Bytes</th><th>Meaning</th></tr>
+    <tr><td>0</td><td>Magic</td><td>2</td><td>PP</td></tr>
+    <tr><td>2</td><td>Version</td><td>1</td><td>Protocol version 1</td></tr>
+    <tr><td>3</td><td>Command</td><td>1</td><td>STOP, LEFT, RIGHT, AUTO, DANCE, SET_RATE, HEARTBEAT</td></tr>
+    <tr><td>4</td><td>Session</td><td>4</td><td>Remote boot/session identifier</td></tr>
+    <tr><td>8</td><td>Sequence</td><td>4</td><td>Increasing packet ID; used for freshness and ACK matching</td></tr>
+    <tr><td>12</td><td>Value</td><td>2</td><td>Signed centi-degrees/s for SET_RATE</td></tr>
+    <tr><td>14</td><td>CRC</td><td>2</td><td>CRC over bytes 0–13</td></tr>
   </table>
+  <p>The reply (UDP 5001, 18 bytes) contains magic and version, mode, session, acknowledged sequence, requested rate, link/fault/pat flags, result code and a CRC. It distinguishes command acceptance from physical motion; for example, a valid AUTO command can be acknowledged even though the motor cannot align. A CRC is an integrity check, not authentication.</p>
+  <p>The receiver (<code>ours/remote_link.c</code>) removes malformed datagrams before passing valid ones to the pure C state machine. The first session owns the satellite; a second session cannot take ownership until the first has been silent for two seconds. Duplicate and old sequence numbers are rejected using wrap-aware comparison. Every validly decoded command earns a reply with an acceptance or rejection code. Heartbeats maintain link liveness, but do not refresh a stale nonzero rate command. This separates link health from permission to continue movement.</p>
+  <p>The most difficult communication issue was radio coexistence. Bluetooth and Wi-Fi share the Pico's CYW43 radio. We joined Wi-Fi before beginning controller discovery, reduced BLE scan duty cycle, and paused Wi-Fi joins during controller pairing. The earlier firmware also repeatedly wrote the onboard LED through CYW43; instead we update that LED only on a state change and use external GPIO LEDs for status. We disabled Wi-Fi power-saving to avoid long radio sleep intervals. These changes came from debugging missed packets and delayed replies; no controlled post-fix throughput measurement was preserved in the provided records.</p>
 
   <h3 id="sw-remote">4.8 Remote controller</h3>
-  <div class="todo">Controller input processing, buttons and manual control.</div>
+  <p>The earlier joystick design read analog axes on a second Pico. We replaced it with the EasySMX X15 Xbox-layout gamepad through the Bluepad32 library, preserving the UDP interface. This allowed us to reuse the satellite receiver rather than redesigning networking each time the input method changed. Incoming controller reports are copied into a controller snapshot protected by a critical section, then sampled by the input protothread at 100 Hz.</p>
+  <div class="eq">u(x) = 0 when |x| &lt; d; otherwise sgn(x) · min(1, (|x| − d)/(1 − d)), &nbsp; d = 0.10 for stick, 0.08 for triggers</div>
+  <p>The dead zone suppresses jitter near the center and continuously rescales the remaining travel. The input maps to a requested turn rate of round(3000u) centi-deg/s, not a motor PWM value. Triggers are used for steering when the stick is centered. Button commands are generated on rising edges; a held button does not repeatedly restart the dance. The transmit routine prioritizes pending STOP events and retries one-shot commands up to five times with fresh sequence numbers. Stick release sends a zero-rate command once, and subsequent centered-stick frames send heartbeats so they do not inadvertently cancel AUTO.</p>
+  <table><caption>Controller mapping and feedback</caption><tr><th>Input</th><th>Command / behavior</th></tr>
+    <tr><td>Left stick or LT/RT</td><td>Proportional body turn (±30°/s requested)</td></tr><tr><td>B</td><td>STOP (disable motor command)</td></tr><tr><td>Y</td><td>AUTO (request sun pointing / wing tracking)</td></tr><tr><td>A</td><td>DANCE (bounded sequence of alternating turn rates)</td></tr><tr><td>D-pad left/right</td><td>500 ms nudge, ±15°/s requested</td></tr><tr><td>View</td><td>1,000-heartbeat communications benchmark</td></tr>
+    <tr><td>External LEDs / rumble</td><td>Green: response from satellite; red: link/controller/STOP status. Short rumble for acknowledged one-shot commands; pat rumble for touch telemetry.</td></tr>
+  </table>
+  <p>One protothread bug was caused by passing a ternary expression directly to <code>PT_YIELD_INTERVAL</code>. The macro’s expansion did not parenthesize the argument, so the transmit loop did not wait as intended. Calculating the interval in a persistent variable before yielding corrected the scheduling expression. The Wi-Fi thread also avoids rapid scan restart loops by giving joins time to complete and checking for absent application replies separately from the radio's association status.</p>
 
-  <h3 id="sw-gesture">4.9 Gesture control</h3>
-  <div class="todo">Meta Neural Band exploration and any implemented functionality, if applicable. Remove this subsection if not used.</div>
+  <h3 id="sw-gesture">4.9 Gesture-control exploration and fallback</h3>
+  <p>Initially we investigated the Meta Neural Band as a surface-EMG input source. During early experiments we could recognize swipe up/down/left/right and double pinch, but direct band-to-Pico communication could not be established. The available method depended on an intermediary laptop, which conflicted with our standalone controller objective. We considered an analog joystick and modeled a custom enclosure, including a controller-shaped screwless design with snap-fit halves, joystick/Pico retention pins and test-fit plate. The CAD was checked digitally and exported for printing; the records do not establish that this case was printed or fitted. Ultimately we chose a Bluetooth gamepad and retained the Pico-to-Pico Wi-Fi protocol. Gesture control and the custom joystick enclosure are design iterations, not features claimed for the final demo.</p>
 
-  <h3 id="sw-integration">4.10 System integration</h3>
-  <div class="todo">Mode arbitration and coordination between the subsystems (who wins when remote, auto-tracking and touch disagree).</div>
-  <figure>
-    <div class="slot">Top-level state machine / flowchart</div>
-    <figcaption>Figure 12. Mode arbitration.</figcaption>
-  </figure>
+  <h3 id="sw-integration">4.10 System integration and mode arbitration</h3>
+  <p>In <code>satellite_combined/src/main.c</code>, we added a <code>MODE_REMOTE</code> run state to Nina's firmware, while keeping the original pointing and motor driver. The remote state machine maps accepted commands to <code>start_pointing()</code>, <code>stop()</code>, or <code>drive_step()</code>. The latter converts the network's clockwise-positive centi-degree/s value into the motion controller's anticlockwise-positive rad/s convention. The remote modes and physical run modes are distinct, which avoids duplicating motor control.</p>
+  <figure><div class="flow-stack">
+    <div class="flow-node"><strong>Receive, decode and validate command</strong><br>Ownership → freshness → fault eligibility</div>
+    <div class="arch-arrow">↓</div>
+    <div class="arch-dual">
+      <div class="flow-node"><strong>STOP / fault</strong><br>Stop motor; safe on fault</div>
+      <div class="flow-node"><strong>Manual, nudge, dance</strong><br>Body-rate target from remote</div>
+      <div class="flow-node"><strong>AUTO</strong><br>Light-based body-rate target</div>
+    </div>
+    <div class="arch-arrow">↓</div>
+    <div class="flow-node"><strong>Motion controller → wheel target → inner motor loop</strong><br>Motor alignment and fault checks remain active.</div>
+    <div class="arch-arrow">↓</div>
+    <div class="flow-node"><strong>Feedback and interaction</strong><br>ACK / telemetry, face rendering, wing gesture overlay</div>
+  </div><figcaption>Figure 12. Mode arbitration and feedback. Network timeouts remove stale manual rates, while the autonomous mode is deliberately allowed to continue independently.</figcaption></figure>
+  <p>Nonzero stick input takes over from AUTO or DANCE. A centered stick in AUTO does not change that mode. Manual commands expire after 300 ms without a valid rate update, and nudge/dance also terminate on loss of the link. AUTO survives link loss in the configured build. In combined firmware, a manual timeout produces a zero rate target and gradual unloading rather than an immediate power cut; explicit STOP and hardware fault take the motor-off path. The autonomous controller has exclusive control of body motion when in AUTO, while pat reactions can temporarily add offsets to the wing positions without altering the body controller's decision. The firmware does not assert that a remote STOP is a physical emergency disconnect.</p>
+  <p><strong>Source attribution:</strong> <a href="https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07/remote">remote firmware</a>, <a href="https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07/common">shared protocol</a>, <a href="https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07/satellite_combined">combined firmware and component attribution</a>.</p>
+
 </section>
 
 <!-- ============================================================
@@ -292,34 +368,100 @@
      ============================================================ -->
 <section id="results">
   <h2><span class="num">5.</span>Testing and Results</h2>
-  <div class="todo">Test each subsystem on its own and the fully integrated product. Report only measurements we actually take.
-    For each: test procedure, results table, plots, scope traces where relevant, photo or video evidence, and analysis.</div>
 
-  <table>
-    <caption>Table 8. Test plan</caption>
-    <tr><th>Category</th><th>Measurements</th><th>Procedure</th><th>Result</th></tr>
-    <tr><td>Motion control</td><td>Settling time, overshoot, stability, angular error</td><td></td><td></td></tr>
-    <tr><td>Light tracking</td><td>Alignment accuracy, response time</td><td></td><td></td></tr>
-    <tr><td>Wireless communication</td><td>Latency, packet delivery, range, reliability</td><td></td><td></td></tr>
-    <tr><td>Remote controller</td><td>Input responsiveness, command accuracy</td><td></td><td></td></tr>
-    <tr><td>Interactive behavior</td><td>Touch detection, response consistency</td><td></td><td></td></tr>
-    <tr><td>OLED display</td><td>Animation responsiveness, state transitions</td><td></td><td></td></tr>
-    <tr><td>Mechanical design</td><td>Stability, component fit, movement reliability</td><td></td><td></td></tr>
-    <tr><td>Integration</td><td>Mode transitions, subsystems running together</td><td></td><td></td></tr>
-    <tr><td>Safety</td><td>Motor limits, emergency stop, connection-loss behavior</td><td></td><td></td></tr>
-    <tr><td>Usability</td><td>Ease of interaction, user experience</td><td></td><td></td></tr>
+  <p class="draft-note"><strong>Evidence scope:</strong> Results below distinguish physical bench observations and supplied demo footage, code configuration, and host-side testing. We do not report unrecorded physical latency, angular accuracy or settling time as measured results. The 33- and 4,055-check suites were re-run on a Linux host on December 11 from the repository snapshot, not on the microcontrollers.</p>
+  <p>We used a staged testing method, similar to the procedure followed in Labs 1–3: validate components independently, add one peripheral at a time, test interactions at the software level, and then test the assembly. This was especially important for the shared I²C buses and the reaction wheel. The serial bench program allowed us to isolate components from the full controller's motor alignment and battery gating, so a failed subsystem did not make all tests impossible.</p>
+  <table><caption>Table 8. Test matrix and outcome</caption>
+    <thead><tr><th>Category</th><th>Measurements / procedure</th><th>Result / limitation</th></tr></thead><tbody>
+      <tr><td>Motion</td><td>Open-loop spin / reverse; read gyro and wheel encoder during motion</td><td><span class="status neutral">Partial</span> Wheel spin and body rotation observed; full encoder alignment failed in bench record.</td></tr>
+      <tr><td>Light tracking</td><td>Component light reads; simulated step input / moving light; inspect demonstration</td><td><span class="status neutral">Partial</span> Sensor responses documented and numerical simulated alignment. Physical settling not quantified.</td></tr>
+      <tr><td>Wireless</td><td>CRC, decoding, timeouts and state tests; 1,000-packet benchmark implementation</td><td><span class="status good">33/33 host checks</span> No final packet log supplied.</td></tr>
+      <tr><td>Remote</td><td>Map stick and button inputs; test state arbitration; observe LED/rumble design</td><td><span class="status neutral">Logic verified</span> Physical controller latency and command success rate not recorded.</td></tr>
+      <tr><td>Touch / OLED</td><td>Touch/release serial stream; display pattern; inspect animations</td><td><span class="status good">Observed</span> Peripheral response reported and OLED visible in video; no timed repeated trials.</td></tr>
+      <tr><td>Mechanical</td><td>Check assembled housing, stand, wings and suitability of wheel/encoder mounting</td><td><span class="status neutral">Partial</span> Assembled body shown in video; encoder coupling issue.</td></tr>
+      <tr><td>Integration</td><td>Bench levels 1–6; display, light, gyro, servo and motor combination</td><td><span class="status neutral">Partial</span> In source and bench record; no complete quantitative integrated log.</td></tr>
+      <tr><td>Safety</td><td>Host command rejection, stale-rate timeout and fault decisions</td><td><span class="status good">Logic tested</span> Physical safety limits / emergency stopping time not validated.</td></tr>
+      <tr><td>Usability</td><td>Inspect face, wings and operator interface in demonstration</td><td>Qualitative observation; no formal user study.</td></tr>
+    </tbody></table>
+
+  <h3 id="res-motion">5.1 Motion control: bench bring-up and encoder failure</h3>
+  <p>We first tested the wheel separately using the bench application's open-loop drive. The hardware-test program could spin/hold the wheel even without a valid encoder, and the IMU measured body motion. The bench log reports approximately 17° of body swing during the thread-mount move experiments; this is a reported approximate observation, not a calibrated trajectory or controlled step-response measurement. Wheel reference speed in this mode is commanded rather than measured.</p>
+  <p>The full firmware could not reliably align the rotor. Increasing alignment voltage from 2 V to 4 V did not remove the “rotor did not move” fault. We added an encoder diagnostic stream printing raw angle, unwrapped angle change and magnet-status bits. In an initial eight-sample sequence, the AS5600 readings alternated between raw counts 1281 and 1282 (112.6° and 112.7°); the observed span was only 1 count, approximately 0.088°. The encoder communicated successfully, but these readings did not demonstrate that the sensor could track rotation.</p>
+  <figure>
+    <svg class="plot" viewBox="0 0 680 240" role="img" aria-label="Eight observed samples switching between 1281 and 1282 counts">
+      <rect x="0" y="0" width="680" height="240" fill="#f8fafc"/>
+      <g stroke="#cbd5e1" stroke-width="1"><path d="M70 55H640 M70 105H640 M70 155H640"/></g>
+      <g fill="#475569" font-size="13"><text x="16" y="59">1283</text><text x="16" y="109">1282</text><text x="16" y="159">1281</text><text x="65" y="200">1</text><text x="147" y="200">2</text><text x="228" y="200">3</text><text x="309" y="200">4</text><text x="391" y="200">5</text><text x="472" y="200">6</text><text x="553" y="200">7</text><text x="635" y="200">8</text><text x="290" y="225">Sample index</text></g>
+      <path d="M70 40V180H640" stroke="#475569" fill="none"/>
+      <polyline points="70,105 151,155 233,155 314,105 396,105 477,155 559,105 640,105" fill="none" stroke="#b31b1b" stroke-width="3"/>
+      <g fill="#b31b1b"><circle cx="70" cy="105" r="4"/><circle cx="151" cy="155" r="4"/><circle cx="233" cy="155" r="4"/><circle cx="314" cy="105" r="4"/><circle cx="396" cy="105" r="4"/><circle cx="477" cy="155" r="4"/><circle cx="559" cy="105" r="4"/><circle cx="640" cy="105" r="4"/></g>
+      <text x="70" y="22" fill="#1d2330" font-size="15" font-weight="600">Raw AS5600 encoder counts</text>
+    </svg><figcaption>Figure 12a. Eight raw readings preserved verbatim in Ashee's encoder-debug transcript. The x-axis is sample index because exact sample timestamps were not recorded in this excerpt.</figcaption>
+  </figure>
+  <p>In a later 20 s hand-turn diagnostic, the field magnitude decreased and the magnet-detection bit was eventually lost. The compacted log preserves the following approximate observations:</p>
+  <table><caption>Encoder magnet diagnostic (approximate values transcribed from the recorded session)</caption>
+    <tr><th>Elapsed</th><th>Field magnitude (raw)</th><th>Magnet status</th><th>Accumulated indicated turn</th></tr>
+    <tr><td>Start</td><td>~1,470</td><td>Detected, weak/far</td><td>0°</td></tr>
+    <tr><td>~8 s</td><td>~1,390</td><td>Weak/far</td><td>+11°</td></tr>
+    <tr><td>~12 s</td><td>~1,050</td><td>Weak/far</td><td>+31°</td></tr>
+    <tr><td>~15 s onward</td><td>~230</td><td>Not detected</td><td>~+37°, then stuck</td></tr>
   </table>
+  <p>This is consistent with inconsistent magnetic coupling, for example a mechanically loose, off-center or misaligned magnet; the exact physical cause was not conclusively isolated. It explains why the alignment logic could refuse movement even though the open-loop bench firmware spun the motor. The diagnostic supports separating a sensor communications pass (device answers) from a sensor functionality pass (angle follows rotation). An encoder-less motor-driver alternative was discussed but was not implemented in the checked-in full firmware.</p>
 
-  <h3 id="res-motion">5.1 Motion control</h3>
-  <h3 id="res-tracking">5.2 Light tracking</h3>
+  <h3 id="res-tracking">5.2 Light tracking and model validation</h3>
+  <p>We reran <code>satellite_combined/test/test_logic.c</code> against the repository's pure C math, pointing and wing-controller code on a host. The simulated plant includes body/wheel dynamics, bearing drag, motor resistance and sensor noise; it does not represent a calibrated physical test of the assembled satellite. Across 4,055 assertions there were five failures (4,050 pass), all due to exceeding the configured 25 s settling limit in the sealed-bearing, light-behind scenario across the five random seeds.</p>
+  <table><caption>Simulated body alignment, selected seed-0 cases (host re-run, not measured hardware)</caption>
+    <tr><th>Scenario</th><th>Settling time</th><th>Final error</th><th>Peak wheel speed</th></tr>
+    <tr><td>Seals removed, 60°</td><td>2.7 s</td><td>+1.52°</td><td>140 rpm</td></tr>
+    <tr><td>Seals removed, −90°</td><td>3.6 s</td><td>−1.87°</td><td>184 rpm</td></tr>
+    <tr><td>Sealed, 60°</td><td>3.6 s</td><td>+1.70°</td><td>1,005 rpm</td></tr>
+    <tr><td>Sealed, −90°</td><td>4.4 s</td><td>−1.58°</td><td>1,165 rpm</td></tr>
+    <tr><td>Seals removed, light behind</td><td>8.6 s</td><td>+1.32°</td><td>418 rpm</td></tr>
+    <tr><td>Sealed, light behind</td><td>27.5 s (fails settling criterion)</td><td>+1.87°</td><td>1,721 rpm</td></tr>
+  </table>
+  <figure><svg class="plot" viewBox="0 0 680 258" role="img" aria-label="Peak wheel speed for sealed bearing greatly exceeds unsealed bearing in all three simulated scenarios">
+      <rect width="680" height="258" fill="#f8fafc"/>
+      <text x="20" y="23" font-size="15" font-weight="600" fill="#1d2330">Peak wheel speed (rpm), simulation</text>
+      <g font-size="12" fill="#475569"><rect x="20" y="37" width="12" height="12" fill="#b31b1b"/><text x="38" y="47">Sealed bearing</text><rect x="185" y="37" width="12" height="12" fill="#637d96"/><text x="203" y="47">Seals removed</text></g>
+      <g stroke="#d8dfe6"><path d="M124 64V224 M264 64V224 M404 64V224 M544 64V224"/></g>
+      <g fill="#475569" font-size="13"><text x="21" y="92">60°</text><text x="21" y="146">−90°</text><text x="21" y="200">Light behind</text><text x="120" y="245">0</text><text x="250" y="245">500</text><text x="389" y="245">1000</text><text x="529" y="245">1500</text></g>
+      <g fill="#b31b1b"><rect x="124" y="68" width="281.4" height="16"/><rect x="124" y="122" width="326.2" height="16"/><rect x="124" y="176" width="481.9" height="16"/></g>
+      <g fill="#637d96"><rect x="124" y="89" width="39.2" height="16"/><rect x="124" y="143" width="51.5" height="16"/><rect x="124" y="197" width="117.0" height="16"/></g>
+      <g fill="#1d2330" font-size="12"><text x="410" y="81">1,005</text><text x="168" y="102">140</text><text x="455" y="135">1,165</text><text x="181" y="156">184</text><text x="611" y="189">1,721</text><text x="246" y="210">418</text></g>
+  </svg><figcaption>Figure 12b. Comparison of modeled bearing drag: relative to seals removed, the sealed bearing demands substantially more wheel speed. This motivated mechanical attention to friction, but these are simulated values.</figcaption></figure>
+  <p>The <a href="tests/control_simulation.txt">complete simulation output</a> is available. The five failed settling-time assertions returned 27.5, 27.5, 28.3, 28.3 and 27.6 s. The other scenarios completed their assertions. The modeled wing controller's mean angular error at the tested stationary light angles ranged from 3.2 to 5.0° across 0.5% and 2% noise settings. These results support the algorithm's behavior in a model while indicating that bearing friction strongly affects its available momentum. The real light readings, reaction-wheel response, sensor calibration and wing loads still need calibrated measurements to establish physical accuracy.</p>
+
   <h3 id="res-wireless">5.3 Wireless communication</h3>
-  <h3 id="res-remote">5.4 Remote controller</h3>
-  <h3 id="res-interaction">5.5 Interactive behavior</h3>
+  <p>We compiled and executed <code>tools/test_host.c</code> with the production <code>common/protocol.c</code> and <code>satellite/control.c</code>. All 33 checks passed (<a href="tests/protocol_host.txt">host test output</a>). The tests cover the reference CRC check value, command and telemetry round trips, network-byte order, malformed data, range validation, sequence wraparound, ownership, loss of manual updates, mode transitions, replayed dance requests and fault behavior. This suite exercises the logic without a network, so it cannot measure real packet delivery.</p>
+  <pre><code>cc -std=c11 -Wall -Icommon -Isatellite tools/test_host.c common/protocol.c satellite/control.c -o pp_test
+./pp_test
+33/33 checks passed</code></pre>
+  <p>The physical benchmark implemented on the remote sends 1,000 heartbeat commands at a 20 ms interval (50 packets/s, approximately 20 seconds). It records send time indexed by sequence number and matches successful ACKs, counting each only once. The measurements are defined as follows:</p>
+  <div class="eq">Loss (%) = 100 (N<sub>sent</sub> − N<sub>acked</sub>)/N<sub>sent</sub> &nbsp; ; &nbsp; RTT<sub>i</sub> = t<sub>ACK,i</sub> − t<sub>send,i</sub></div>
+  <p>The implementation bins round-trip times in 1 ms intervals (last bin ≥200 ms) and reports mean, median, approximate p95 and maximum. It uses successful ACKs, so rejected commands are not counted as delivered and RTT does not measure Bluetooth input or physical motor response. Source comments record approximately 40% packet loss and spikes to 900 ms during early power-saving/onboard-LED debugging. These are historical observations in the code, not controlled before/after benchmark results. The final 1,000-packet output, range and post-fix latency were not included in the available data. We therefore cannot claim a final RF performance figure.</p>
+
+  <h3 id="res-remote">5.4 Remote controller testing</h3>
+  <p>We verified the software-level commands using generated messages rather than the gamepad alone. The host tests confirm that a nonzero SET_RATE can take over from AUTO, a zero SET_RATE does not cancel AUTO, a repeatedly delivered DANCE does not reset its timer, STOP ends the dance, and a nudge expires. This validates the intended command semantics; it does not establish that all Bluetooth controller gestures were exercised on the assembled satellite. For a physical responsiveness test, the start and receipt timestamps should be logged while pressing each button, then separately record time to visible movement.</p>
+
+  <h3 id="res-interaction">5.5 Touch and interactive behavior</h3>
+  <p>The staged test used a touch/release stream to validate GP9 and the OLED/wing modules separately. The combined README records that the touch wiring was responsive; the weekly progress report states that expressions and touch sensing were implemented. The supplied demonstration footage shows the physical OLED and wing configurations in use. We did not log a touch detection accuracy or response-time distribution, so the 30 ms debounce and 1.4/2.2 s reaction durations in Section 4 are configuration values.</p>
+
   <h3 id="res-oled">5.6 OLED display</h3>
+  <p>The display test drew a border and eyes and flashed the pattern periodically to expose wiring and page-addressing errors. The initial seam was explained by the timeout mismatch in Section 4.6; the checked-in firmware increases the write timeout, exposes the number of pages attempted and records errors. The uploaded footage shows illuminated OLED eyes, supporting qualitative display functionality. We do not infer a measured refresh rate from the moving video camera or nominal scheduler period.</p>
+  <figure><img src="images/demo_satellite.jpg" alt="Assembled Pat Pat Satellite on its stand with an illuminated OLED face and yellow solar panel wings" loading="lazy"><figcaption>Figure 12c. Physical prototype photographed in a frame extracted from the supplied demonstration recording (00:48). The illuminated OLED, printed body and two hinged wings are visible.</figcaption></figure>
+
   <h3 id="res-mechanical">5.7 Mechanical design</h3>
-  <h3 id="res-integration">5.8 Integration</h3>
-  <h3 id="res-safety">5.9 Safety</h3>
+  <p>The recording shows the assembled satellite standing on its base, with the electronics enclosure, top wheel assembly, face and yellow wings. Later frames show the body at different orientations and the solar panels at different angles. These are qualitative observations, not proof of an autonomously measured response to an angle step. The wheel-encoder diagnostic was the most consequential mechanical limitation; it identified that relying on a device responding over I²C alone was insufficient.</p>
+
+  <h3 id="res-integration">5.8 Integration and execution speed</h3>
+  <p>To isolate intermittent problems, the combined project includes independent checks for motor, gyro, OLED, light and touch, followed by combination levels that add the sensors, servos and wheel one subsystem at a time. The bench application uses a periodic timer for motor field generation, while the main loop handles serial output and peripheral diagnostics; the full application instead uses the dedicated motor core. Boot selection lets the same firmware return to either bench or normal application. The integrated architecture was present in the code snapshot and its constituent peripherals were tested, but the available physical logs do not show a full closed-loop end-to-end pass. In particular, the encoder fault prevents us from treating the simulated performance as achieved in hardware.</p>
+
+  <h3 id="res-safety">5.9 Safety testing</h3>
+  <p>The host suite verifies the logical conditions that reject invalid or stale commands and inhibit motion following a fault. The manual timeout is 300 ms and is checked on nominal 10 ms satellite control ticks. This is the software decision deadline; physical time to stop depends on wheel inertia and bearing friction. STOP takes the motor-off path (the wheel may coast). The real encoder-alignment failure demonstrated that closed-loop startup did not proceed when rotor feedback was invalid. Testing mechanical containment, battery protection and physical emergency stop remains distinct from testing these software guards.</p>
+
   <h3 id="res-usability">5.10 Usability</h3>
+  <p>The interaction is designed around a familiar gamepad for deliberate control and visible OLED reactions for direct feedback. Touch and an external light source offer non-menu-based interaction; controller rumble and external LEDs provide additional feedback. The final design therefore has multiple ways to interact rather than relying solely on visual status or on slide switches. Our evidence is demonstration and team use rather than a formal usability evaluation; future testing should measure whether first-time users can distinguish a valid ACK from actual movement, identify STOP and understand the satellite's expression meanings.</p>
+
 </section>
 
 <!-- ============================================================
@@ -327,22 +469,20 @@
      ============================================================ -->
 <section id="challenges">
   <h2><span class="num">6.</span>Challenges and Design Iterations</h2>
-  <div class="todo">The course requires a discussion of what did not work.
-    <ul>
-      <li>Initial design versus final implementation.</li>
-      <li>Hardware and mechanical failures.</li>
-      <li>Software debugging challenges.</li>
-      <li>Communication and integration issues.</li>
-      <li>Meta Neural Band integration challenges.</li>
-      <li>Alternative approaches and fallback solutions.</li>
-      <li>Reasons behind major design changes.</li>
-    </ul>
-  </div>
-  <table>
-    <caption>Table 9. Proposal versus final design</caption>
-    <tr><th>Part</th><th>Proposed</th><th>Final</th><th>Why it changed</th></tr>
-    <tr><td></td><td></td><td></td><td></td></tr>
+
+  <p class="draft-note">The design iteration below covers the team’s software and test integration based on the proposal, progress reports and repository history.</p>
+  <table><caption>Table 9. Proposal versus final design</caption>
+    <tr><th>Part</th><th>Proposed</th><th>Final implementation / status</th><th>Why it changed</th></tr>
+    <tr><td>Ground station</td><td>Three-board architecture with VGA menu and separate test stand</td><td>Two Pico 2 W remote/satellite architecture plus diagnostic interfaces</td><td>Reduced hardware burden; portable control; telemetry and testing available through network/serial.</td></tr>
+    <tr><td>Input</td><td>sEMG gestures, then custom analog joystick</td><td>X15 Bluetooth → remote Pico → satellite Wi-Fi</td><td>Neural Band required an intermediary laptop; reused link across input methods.</td></tr>
+    <tr><td>Illumination</td><td>Comparing two solar panels for direction</td><td>Three BH1750 sensors for azimuth; separate ADS1115 wing-power tracking</td><td>Separated directional sensing from panel optimization and added a rear observation.</td></tr>
+    <tr><td>Wheel control</td><td>DC motor, flywheel and PID</td><td>Three-phase reaction wheel with an encoder-based speed loop; independent open-loop bench</td><td>Final motor hardware changed; bench bypass isolated sensor alignment failure.</td></tr>
+    <tr><td>Face and wings</td><td>Separate expressions plus separate arm mechanisms</td><td>Integrated OLED/touch pipeline and wing gesture overlay</td><td>Reuse the same servos and avoid inconsistent state/duplicate peripherals.</td></tr>
+    <tr><td>Energy feedback</td><td>Solar/battery measurements tied to mood</td><td>Virtual tiredness from pats and wheel activity while battery divider disabled</td><td>Allowed UI integration without falsely displaying nonexistent battery data.</td></tr>
   </table>
+  <p>The first major debugging problem arose during the transition from a simple Wi-Fi joystick link to a shared-radio Bluetooth gamepad. Joining Wi-Fi first, pausing conflicting discovery, disabling power saving and eliminating repetitive radio-backed LED writes were necessary to separate communication reliability from motor behavior. A separate problem came from transmitting an OLED page with a timeout shorter than the physical I²C transaction. These fixes show why timing and peripheral ownership must be considered when independently functioning code is integrated.</p>
+  <p>Our most important unresolved problem was the encoder/magnet coupling needed by the closed-loop motor. Repeated diagnostics, including the raw-angle and magnet-state measurements in Section 5.1, revealed a lack of reliable rotor angle feedback. Increasing voltage did not solve this. Instead of hiding the failure or interpreting commanded motor speed as measured speed, we preserved the separate bench program, recorded the failure and documented possible future mechanical repair. The encoder-less closed-loop-body/open-loop-wheel alternative was discussed but not yet in the checked-in combined firmware.</p>
+
 </section>
 
 <!-- ============================================================
@@ -350,15 +490,28 @@
      ============================================================ -->
 <section id="conclusions">
   <h2><span class="num">7.</span>Conclusions</h2>
+
   <h3 id="concl-results">7.1 Results versus objectives</h3>
-  <div class="todo">Final results against the original objectives; what we implemented successfully.</div>
+  <p>The Pat Pat Satellite demonstrates the concept of incorporating attitude control and expressive interaction into a desktop satellite. The assembled prototype combines the printed housing and turntable, OLED eyes, touch sensing, movable solar-panel wings, reaction wheel and a wireless remote. We successfully developed the embedded architecture that connects these subsystems: a common command format, controller input translation, state arbitration, two-core motor/interaction partitioning, and a staged test firmware. The peripheral observations and video substantiate the physical assembly, display and wing/body configurations; the command suite demonstrates reliable logic for decoding and bounded motion requests in host tests.</p>
+  <p>Our initial objective was broader: a satellite that autonomously turns and holds its orientation toward a moving light, with feedback from a full test station and gestures from an sEMG wearable. While the autonomous controller and wing-tracking algorithms were implemented, we did not establish the complete physical pointing performance from the preserved measurements. The AS5600 alignment issue particularly limited full closed-loop validation. The host simulation provides evidence that the model works in most cases (4,050/4,055 checks), but it also exposes a difficult bearing-drag case. The direct sEMG interface and VGA station were not completed; standalone remote control took their place.</p>
+  <p>We learned that a successful embedded system cannot be evaluated only by whether each piece compiles. Mechanical friction and sensor geometry, device bus timing, power distribution and the shared radio all affected whether the control code could actually execute as intended. The staged component bench and explicit message acknowledgments were valuable because they located failures rather than conflating them with the physics of the satellite.</p>
   <h3 id="concl-limits">7.2 Limitations and future work</h3>
-  <div class="todo">Limitations of the final product, possible improvements, what we would do differently.</div>
+  <ul>
+    <li><strong>Validate wheel feedback earlier:</strong> assemble and verify the rotor encoder/magnet before integrating the motor controller; characterize actual wheel speed, inertia, vibration and bearing drag.</li>
+    <li><strong>Measure pointing performance:</strong> collect timestamped body angle and requested/measured wheel speed for calibrated light-angle steps, including opposite-side illumination and moving light. Report overshoot, steady-state error, settling time and repeated trials, separately from simulation.</li>
+    <li><strong>Quantify communication:</strong> capture the 1,000-packet benchmark before/after each radio configuration change; repeat at controlled distances and report loss, RTT distribution and physical input-to-motion latency.</li>
+    <li><strong>Complete protection and energy instrumentation:</strong> restore calibrated voltage sensing and appropriate independent pack protection; keep virtual tiredness explicitly separate from the battery state.</li>
+    <li><strong>Improve usability:</strong> test first-time users, add explicit mode indication, and consider a supported laptop-independent wearable interface only after validating the input protocol.</li>
+    <li><strong>Integrate in smaller steps:</strong> complete hardware-and-software pairwise checks with regression logs before the mechanical enclosure makes connectors difficult to access.</li>
+  </ul>
   <h3 id="concl-standards">7.3 Applicable standards</h3>
-  <div class="todo">E.g. FCC Part 15 for the Wi-Fi/Bluetooth radio, LiPo battery handling.</div>
+  <p>The Pico 2 W radio uses 2.4 GHz Wi-Fi (IEEE 802.11) and Bluetooth through the Pico SDK/CYW43 and Bluepad32/BTstack software. The manufacturer publishes <a href="https://pip.raspberrypi.com/categories/1095-fcc">FCC test reports</a> for its board, and the <a href="https://pip.raspberrypi.com/categories/1090-approvals/documents/RP-007503-CF/rpi-pico2w-United-States-of-America-USA-FCC-DTS.pdf">Part 15 equipment authorization</a> identifies approved integration conditions. We use the stock radio; we have not performed independent EMC, RF exposure or product compliance testing, and do not claim certification of the assembled satellite or remote. The I²C interfaces follow the standard bus protocol; the project's UDP format is custom and not a CCSDS-compliant space packet. The prototype is an educational desktop apparatus, not flight-qualified hardware.</p>
   <h3 id="concl-safety">7.4 Safety considerations</h3>
+  <p>The wheel and servos are physical moving parts: a guarded wheel, a stable stand, appropriate independent power isolation and verified mechanical fasteners are essential for operation. Keep hands away from the rotating wheel and power down before mechanical adjustments. The firmware limits reference rate and wheel velocity, inhibits commands on motor fault and drops stale manual requests. We verified several of these decisions with host tests, but they are not substitutes for mechanical guards or an independent power disconnect. AUTO intentionally continues after loss of its remote, and STOP can leave the wheel coasting, so a disconnected radio cannot be relied upon as an emergency stop. The battery divider was disabled; therefore the virtual energy indicator must not be relied on as a charge or low-voltage monitor.</p>
   <h3 id="concl-ip">7.5 Intellectual property considerations</h3>
-  <div class="todo">Reused code and designs (course demos, libraries and their licenses), public-domain code, patents and trademarks.</div>
+  <p>We built on the Raspberry Pi Pico SDK, lwIP, CYW43 and BTstack support, the course's Protothreads implementation, and Bluepad32 for controller support. The Bluepad32 dependency is pinned by the repository README; its existing license and those of its dependencies must accompany any redistributed source where required. We credit Nina's motor/sensing/pointing code and Xinrong's expression/touch code in the combined README. Ashee developed and integrated the wireless control/receiver and bench-test functionality with AI assistance, as documented below. These names refer to their respective contributions, not assertions that every line was hand-written.</p>
+  <p>The satellite's educational pet-like interface and its mechanical construction are our particular application of existing reaction-wheel, light-sensing and controller technology. Raspberry Pi, Meta, EasySMX and Xbox are third-party names used descriptively. We did not perform an exhaustive patent or freedom-to-operate search, nor do we claim a patentable result or manufacturer endorsement. The supplied records contain no indication of a sample-part NDA; confirm that as a team before finalizing the report. We reference source code and dependencies rather than incorporating third-party assets without attribution.</p>
+
 </section>
 
 <!-- ============================================================
@@ -366,19 +519,24 @@
      ============================================================ -->
 <section id="ai">
   <h2><span class="num">8.</span>AI Usage Documentation</h2>
-  <div class="todo">Required for the final project. Each team member documents their own AI use.
-    <ul>
-      <li>Where AI tools were used.</li>
-      <li>How they helped with code, debugging, design or documentation.</li>
-      <li>How AI output was checked and changed.</li>
-      <li>Limitations or inaccuracies we ran into.</li>
-    </ul>
-  </div>
-  <table>
-    <caption>Table 10. AI-assisted changes</caption>
-    <tr><th>Member</th><th>Tool</th><th>Asked for</th><th>Lines + / &minus;</th><th>Accepted?</th><th>How verified</th></tr>
-    <tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+
+  <p class="draft-note"><strong>Disclosure:</strong> ChatGPT generated this draft's Sections 4–7 and this AI-use summary from the source, progress reports, demonstration recording and supplied Claude transcripts on December 11, 2026. The group should verify and revise the text against their own records and follow the <a href="https://vanhunteradams.com/Pico/CourseMaterials/Policy.html">course AI policy</a> for attribution, independently written report material, and code labels. Neither this draft nor an abbreviated transcript satisfies a complete code prompt log on its own.</p>
+  <h3 id="ai-ashee">8.1 Ashee B Bansaal (ab3235)</h3>
+  <p>My work centered on the wireless controller, shared packet protocol, receiver and integration of the remote with the motion and interaction firmware. I used Claude Code during development for code generation, refactoring, debugging and hardware bring-up. AI helped create and revise the remote receiver and controller interface, understand the combined firmware, and generate the bench diagnostics. It also assisted in creating the alternative joystick enclosure CAD and visualizations. The project moved from a proposed neural-band control interface to a familiar gamepad; this was a design choice based on the direct connectivity problem, not a claim that the model solved the Neural Band connection.</p>
+  <p>I used the AI assistant to inspect source and compare firmware configurations, generate diagnostic output, and iterate on an OLED fix, motor bring-up, combination tests and the encoder diagnostic. For example, it first suggested increasing alignment voltage because the rotor appeared not to move. That change did not solve the problem, so we instrumented the encoder and observed that the sensor reported an almost constant angle and eventually lost magnetic detection. This was an important case where a plausible AI suggestion did not resolve the actual physical limitation and needed testing rather than acceptance on its own. The alternative encoder-less driver discussed later was not implemented in the repository snapshot.</p>
+  <p>For the joystick enclosure, I asked Claude to visualize the case, change it to a controller-shaped design, eliminate screws through snap-fit features, prepare printable STL/3MF files and export STEP copies. The transcript reports mesh and CAD-validity checks but no printed fit test. We ultimately used the X15 controller, so I do not claim the custom enclosure was used in the final hardware.</p>
+  <table><caption>Table 10. Ashee's documented AI-assisted work (incomplete session exports; unknown counts are not invented)</caption>
+    <tr><th>Tool / task</th><th>Asked for / generated or suggested</th><th>Change counts</th><th>Accepted / verification</th></tr>
+    <tr><td>Claude Code — radio / protocol / integration</td><td>Firmware development, controller substitution, radio debugging, integrated receiver and drive hooks.</td><td>Exact prompt-level counts unavailable in attached excerpts.</td><td>Code present in firmware; 33/33 host protocol/control tests verified. Physical final link performance not established.</td></tr>
+    <tr><td>Claude Code — bench / OLED / motor</td><td>Combination and move tests, encoder stream, alignment voltage debugging, boot selection and page timeout fix.</td><td>The committed batch <a href="https://github.com/sharonxrzhu/pat_pat_satellite/commit/74bb880469dc56924e028ccf20b59b9b80479dc7">74bb880</a>: 771 additions, 21 deletions across nine files (includes build/docs; not prompt-level counts). Within it, <code>ours/bench.c</code>: +644/−16; <code>src/config.h</code>: +1/−1.</td><td>Committed; bench log preserves specific encoder and magnet observations. Alignment-voltage change did not solve fault.</td></tr>
+    <tr><td>Claude Code — CAD</td><td>Visualize case, revise shape, screwless clips/pins, print packaging and STEP.</td><td>Exact accepted edits and line counts unavailable; generated CAD scripts and exports are described in transcript.</td><td>Digital geometry checks reported; physical fit not verified. Not final controller.</td></tr>
+    <tr><td>Claude Code — encoder-less alternative</td><td>Explain whether the controller could work without the wheel encoder.</td><td>0 accepted implementation lines in snapshot.</td><td>Concept only; closed-loop current driver remains in source.</td></tr>
+    <tr><td>ChatGPT — report</td><td>“what i need to do - software part, design and testing, conclusiion, my part of AI usage”</td><td>AI-generated draft of assigned report sections, tables, figures and evidence summary; no firmware changes.</td><td>Source reviewed and host tests rerun; student review and final sign-off pending.</td></tr>
   </table>
+  <p>A <a href="ai_prompt_log_ashee.html">reconstructed prompt log for Ashee</a> provides prompt excerpts, recorded responses and the observable accepted changes. The three uploaded copies of the encoder transcript are identical; they are counted as one session. The exports have compacted blocks and lack exact per-prompt timestamps and complete diffs, so they cannot support exact accepted-insertion/deletion/modification counts for every prompt. The original full prompt logs and the AI-generated-code markers should be included or verified before submission rather than inferring missing history.</p>
+  <h3>8.2 Nina Drummond (nhd28) and 8.3 Xinrong Zhu (xz875)</h3>
+  <div class="todo">Each teammate should add their own independently verified AI-use disclosure and full prompt log here. Ashee's disclosure does not substitute for theirs.</div>
+
 </section>
 
 <!-- ============================================================
@@ -426,7 +584,7 @@
   <table>
     <caption>Table 12. Contributions</caption>
     <tr><th>Member</th><th>Specific contributions</th></tr>
-    <tr><td>Ashee B Bansaal (ab3235)</td><td></td></tr>
+    <tr><td>Ashee B Bansaal (ab3235)</td><td>Wireless Pico-to-Pico command/telemetry interface, Bluetooth gamepad remote, gesture-control exploration, integration of receiver and manual drive, bench diagnostics, software/testing/conclusion report sections and individual AI disclosure.</td></tr>
     <tr><td>Nina Drummond (nhd28)</td><td></td></tr>
     <tr><td>Xinrong Zhu (xz875)</td><td></td></tr>
   </table>
@@ -440,6 +598,11 @@
   <ol>
     <li>V. Hunter Adams, ECE 4760 course materials and RP2040/RP2350 demo code.</li>
     <li>Raspberry Pi Ltd., RP2350 Datasheet.</li>
+    <li><a href="https://vanhunteradams.com/Pico/CourseMaterials/Final_Project.html">V. Hunter Adams, ECE 4760 Final Design Project requirements</a> and <a href="https://vanhunteradams.com/Pico/CourseMaterials/Policy.html">course policy</a>.</li>
+    <li><a href="https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07">Pat Pat Satellite source repository</a> (snapshot used for report and host tests).</li>
+    <li><a href="https://github.com/ricardoquesada/bluepad32/tree/d49ff7afb30ea29317d913b1fdea4434515cfe6e">Bluepad32 library, pinned revision</a>.</li>
+    <li><a href="https://pip.raspberrypi.com/categories/1088-raspberry-pi-pico-2-w">Raspberry Pi Pico 2 W product documentation and compliance resources.</a></li>
+    <li>Team project proposal and weekly progress reports (Fall 2026); Ashee's recorded Claude Code CAD/encoder diagnostic sessions; supplied prototype demonstration video (team records).</li>
   </ol>
 </section>
 
