@@ -29,7 +29,7 @@
     <li><a href="#hardware">3. Hardware and Mechanical</a>
       <ol>
         <li><a href="#hw-schematic">Schematic</a></li>
-        <li><a href="#hw-components">Components</a></li>
+        <li><a href="#hw-components">Electrical Components</a></li>
         <li><a href="#hw-gpio">GPIO and interfaces</a></li>
         <li><a href="#hw-power">Power</a></li>
         <li><a href="#hw-base">Base and motor</a></li>
@@ -91,14 +91,11 @@
 <section id="intro">
   <h2><span class="num">1.</span>Project Introduction</h2>
 
-  <div class="todo">Write this section last, once the rest is settled.
-    <ul>
-      <li>One-sentence project description (the sound bite above).</li>
-      <li>Project motivation and inspiration.</li>
-      <li>Project objectives and functionality.</li>
-      <li>Overview of the final product.</li>
-    </ul>
-  </div>
+  <p>Pat Pat Satellite is an interactive desktop satellite that combines the light-tracking capabilities of a satellite with the personality of a robotic pet.</p>
+
+  <p>While traditional satellites are designed primarily for functionality, ours has a personality. Pat Pat Satellite autonomously orients itself toward a light source, adjusts its solar panels to capture light, and responds to human touch through animated facial expressions and physical gestures.</p>
+
+  <p>Powered by a Raspberry Pi Pico 2 W, the satellite integrates a reaction wheel, light sensors, motorized solar panels, an OLED display, and a capacitive touch sensor. We also developed a wireless ground station that allows users to monitor real-time telemetry, control the satellite, and perform system diagnostics through a web interface.</p>
 
   <div class="row">
     <figure>
@@ -172,36 +169,99 @@
     <figcaption>Figure 4. Overall electrical schematic.</figcaption>
   </figure>
 
-  <h3 id="hw-components">3.2 Components and their functions</h3>
+  <h3 id="hw-components">3.2 Electrical Components</h3>
   <table>
-    <caption>Table 3. Components</caption>
+    <caption>Table 3. Electrical Components and Their Functionalities</caption>
     <tr><th>Component</th><th>Part number</th><th>Function</th></tr>
-    <tr><td>Microcontroller</td><td>Raspberry Pi Pico 2 W (RP2350)</td><td></td></tr>
-    <tr><td></td><td></td><td></td></tr>
+    <tr><td>Microcontroller</td><td>Raspberry Pi Pico 2 W (RP2350)</td><td>Processes sensor data, executes control algorithms, controls actuators, and handles wireless communication.</td></tr>
+    <tr><td>DC gear motor</td><td>N20, 6 V, 720 RPM</td><td>Accelerates and decelerates the reaction wheel to control the satellite's rotational motion.</td></tr>
+    <tr><td>Motor driver</td><td>DRV8833</td><td>Controls the speed and direction of the DC motor through PWM signals.</td></tr>
+    <tr><td>Inertial measurement unit (IMU)</td><td>MPU6050</td><td>Measures angular velocity and provides feedback for orientation estimation and rotational control.</td></tr>
+    <tr><td>Light sensors (×2)</td><td>BH1750</td><td>Measure ambient light intensity on either side of the satellite to determine the direction of the light source.</td></tr>
+    <tr><td>Servo motors (×2)</td><td>MG90S</td><td>Independently adjust the solar panel angles for light tracking and expressive arm movements.</td></tr>
+    <tr><td>Solar panels (×4)</td><td>KEJNYT Mini Polycrystalline Solar Panels</td><td>Convert incident light into electrical energy. Two panels are mounted on each wing to provide voltage feedback for solar tracking.</td></tr>
+    <tr><td>OLED display</td><td>SSD1306, 128 × 64</td><td>Displays animated facial expressions to communicate the satellite's emotional and operational states.</td></tr>
+    <tr><td>Capacitive touch sensor</td><td>TTP223</td><td>Detects physical interaction, allowing the satellite to respond to pats through facial expressions and arm movements.</td></tr>
+    <tr><td>Battery pack</td><td>2S, 7.4 V</td><td>Provides portable electrical power to the satellite.</td></tr>
+    <tr><td>Buck converter</td><td>Pololu 5 V Step-Down Voltage Regulator</td><td>Steps down the battery voltage to a regulated 5 V supply for the microcontroller, motor driver, and servo motors.</td></tr>
+    <tr><td>Schottky diode</td><td>1N5819</td><td>Prevents reverse current from the Pico's USB power supply into the external power circuit.</td></tr>
   </table>
 
   <h3 id="hw-gpio">3.3 GPIO assignments and communication interfaces</h3>
+  <p>The Raspberry Pi Pico 2 W served as the central controller for all sensors, actuators, and display components. The electrical connections were organized using two independent I²C buses, PWM outputs, digital GPIO pins, and analog inputs.</p>
+  <p>The MPU6050 inertial measurement unit and SSD1306 OLED display shared the I²C0 bus, with their SDA and SCL lines connected to GP0 and GP1, respectively. Both devices were powered by the Pico’s 3.3 V supply. Their different I²C addresses allowed them to communicate independently over the same bus.</p>
+  <p>The two BH1750 light sensors were connected to the I²C1 bus through GP10 (SDA) and GP11 (SCL). To avoid address conflicts, the right sensor's ADDR pin was connected to 3.3 V, assigning it the address 0x5C, while the left sensor's ADDR pin was connected to ground, assigning it the address 0x23.</p>
+  <p>The DRV8833 motor driver's AIN1 and AIN2 inputs were connected to GP2 and GP3, respectively, allowing bidirectional PWM control of the N20 motor. The nSLEEP pin was connected to GP5 to enable or disable the driver, and GP6 was reserved for the nFAULT signal. The motor terminals were connected to AOUT1 and AOUT2.</p>
+  <p>The right and left servo motors received PWM control signals from GP12 and GP13, respectively. Both servos were supplied with regulated 5 V power. The right and left solar panel outputs were connected to GP27 (ADC1) and GP28 (ADC2), respectively, allowing the microcontroller to independently measure their generated voltages.</p>
+  <p>The TTP223 capacitive touch sensor was powered by the 3.3 V supply, with its digital output connected to GP9 to detect user interactions.</p>
+  <p>All components shared a common ground to maintain a consistent electrical reference throughout the system.</p>
+  <div style="overflow-x: auto">
   <table>
-    <caption>Table 4. GPIO map</caption>
-    <tr><th>Board</th><th>GPIO</th><th>Pin</th><th>Connected to</th><th>Interface</th></tr>
-    <tr><td>Satellite</td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Remote</td><td></td><td></td><td></td><td></td></tr>
+    <caption>Table 4. Satellite GPIO and power connections</caption>
+    <tr><th>Component</th><th>Component terminal</th><th>Pico GPIO</th><th>Physical pin</th></tr>
+    <tr><td>MPU6050</td><td>SDA</td><td>GP0</td><td>1</td></tr>
+    <tr><td>MPU6050</td><td>SCL</td><td>GP1</td><td>2</td></tr>
+    <tr><td>SSD1306 OLED</td><td>SDA</td><td>GP0</td><td>1</td></tr>
+    <tr><td>SSD1306 OLED</td><td>SCL</td><td>GP1</td><td>2</td></tr>
+    <tr><td>DRV8833</td><td>AIN1</td><td>GP2</td><td>4</td></tr>
+    <tr><td>DRV8833</td><td>AIN2</td><td>GP3</td><td>5</td></tr>
+    <tr><td>DRV8833</td><td>nSLEEP</td><td>GP5</td><td>7</td></tr>
+    <tr><td>DRV8833</td><td>nFAULT (optional)</td><td>GP6</td><td>9</td></tr>
+    <tr><td>TTP223 touch sensor</td><td>OUT</td><td>GP9</td><td>12</td></tr>
+    <tr><td>Both BH1750 sensors</td><td>SDA</td><td>GP10</td><td>14</td></tr>
+    <tr><td>Both BH1750 sensors</td><td>SCL</td><td>GP11</td><td>15</td></tr>
+    <tr><td>Right servo</td><td>Signal</td><td>GP12</td><td>16</td></tr>
+    <tr><td>Left servo</td><td>Signal</td><td>GP13</td><td>17</td></tr>
+    <tr><td>Right solar panel</td><td>Positive output</td><td>GP27 (ADC1)</td><td>32</td></tr>
+    <tr><td>Left solar panel</td><td>Positive output</td><td>GP28 (ADC2)</td><td>34</td></tr>
+    <tr><td>Sensors and OLED</td><td>VCC</td><td>3V3 (OUT)</td><td>36</td></tr>
+    <tr><td>Regulated 5 V supply</td><td>Positive output</td><td>VSYS</td><td>39</td></tr>
+    <tr><td>All components</td><td>GND</td><td>GND</td><td>Common ground</td></tr>
   </table>
+  </div>
 
   <h3 id="hw-power">3.4 Power supply and distribution</h3>
-  <div class="todo">Battery, 5 V converter, motor supply, servo supply, decoupling and bulk capacitors, common ground.</div>
-  <figure>
-    <div class="slot">Power distribution diagram<br>(images/power.png)</div>
-    <figcaption>Figure 5. Power distribution.</figcaption>
-  </figure>
+  <p>The satellite was powered by a two-cell series (2S) battery pack with a nominal voltage of 7.4 V and a fully charged voltage of 8.4 V. The battery output was connected to a buck converter that stepped down the voltage to a regulated 5 V, which served as the primary power supply for the entire system.</p>
+  <h4>5 V Power Distribution</h4>
+  <p>The regulated 5 V supply was distributed to three components:</p>
+  <ul>
+    <li>Raspberry Pi Pico 2 W through its VSYS pin (physical pin 39)</li>
+    <li>Both MG90S servo motors</li>
+    <li>DRV8833 motor driver through its VM terminal</li>
+  </ul>
+  <p>The servo motors and motor driver were powered directly by the buck converter to accommodate their higher current requirements and prevent overloading the Pico's onboard voltage regulator.</p>
+  <p>A 1N5819 Schottky diode was connected in series between the buck converter's 5 V output and the Pico's VSYS pin. The diode prevented USB power from backfeeding into the external power supply when the Pico was connected to a computer for programming or debugging. A Schottky diode was selected for its low forward voltage drop, minimizing power loss along the supply path.</p>
+  <h4>3.3 V Power Distribution</h4>
+  <p>The Pico's onboard voltage regulator generated a regulated 3.3 V supply for the low-power peripherals. The following components were powered through the 3V3 (OUT) pin (physical pin 36):</p>
+  <ul>
+    <li>MPU6050 inertial measurement unit</li>
+    <li>Two BH1750 light sensors</li>
+    <li>SSD1306 OLED display</li>
+    <li>TTP223 capacitive touch sensor</li>
+  </ul>
+  <p>All components shared a common ground to establish a consistent voltage reference throughout the circuit and ensure reliable communication between the microcontroller, sensors, and actuators.</p>
+  <div style="overflow-x: auto">
+  <table>
+    <caption>Supply voltages and power sources</caption>
+    <tr><th>Component</th><th>Supply voltage</th><th>Power source</th></tr>
+    <tr><td>Raspberry Pi Pico 2 W</td><td>5 V</td><td>Buck converter</td></tr>
+    <tr><td>Right MG90S servo</td><td>5 V</td><td>Buck converter</td></tr>
+    <tr><td>Left MG90S servo</td><td>5 V</td><td>Buck converter</td></tr>
+    <tr><td>DRV8833 motor driver</td><td>5 V</td><td>Buck converter</td></tr>
+    <tr><td>MPU6050</td><td>3.3 V</td><td>Pico 3V3 (OUT)</td></tr>
+    <tr><td>BH1750 light sensors</td><td>3.3 V</td><td>Pico 3V3 (OUT)</td></tr>
+    <tr><td>SSD1306 OLED</td><td>3.3 V</td><td>Pico 3V3 (OUT)</td></tr>
+    <tr><td>TTP223 touch sensor</td><td>3.3 V</td><td>Pico 3V3 (OUT)</td></tr>
+  </table>
+  </div>
 
   <h3 id="hw-base">3.5 Rotating base and motor assembly</h3>
   <div class="todo">Bearing and base, reaction wheel, motor and driver, position sensor.</div>
 
   <h3 id="hw-body">3.6 Satellite body and 3D-printed CAD design</h3>
   <div class="row">
-    <figure><div class="slot">CAD render</div><figcaption>Figure 6. CAD render of the body.</figcaption></figure>
-    <figure><div class="slot">Photo of printed body</div><figcaption>Figure 7. Printed and assembled body.</figcaption></figure>
+    <figure><div class="slot">CAD render</div><figcaption>Figure 5. CAD render of the body.</figcaption></figure>
+    <figure><div class="slot">Photo of printed body</div><figcaption>Figure 6. Printed and assembled body.</figcaption></figure>
   </div>
 
   <h3 id="hw-wings">3.7 Solar panels and servo mechanisms</h3>
@@ -213,12 +273,20 @@
   <h3 id="hw-remote">3.9 Wireless controller hardware and enclosure</h3>
   <div class="todo">Remote Pico, controller input, enclosure CAD.</div>
   <div class="row">
-    <figure><div class="slot">Controller CAD render</div><figcaption>Figure 8. Controller enclosure CAD.</figcaption></figure>
-    <figure><div class="slot">Controller photo</div><figcaption>Figure 9. Built controller.</figcaption></figure>
+    <figure><div class="slot">Controller CAD render</div><figcaption>Figure 7. Controller enclosure CAD.</figcaption></figure>
+    <figure><div class="slot">Controller photo</div><figcaption>Figure 8. Built controller.</figcaption></figure>
   </div>
 
   <h3 id="hw-integration">3.10 Mechanical and electrical integration challenges</h3>
-  <div class="todo">What was hard to fit, wire or power together, and how it was solved.</div>
+  <h4>Transition from Breadboard to Soldered Protoboard</h4>
+  <p>During the initial stages of development, we assembled the electrical components on a solderless breadboard to facilitate individual component testing and rapid circuit modifications. This approach allowed us to verify the functionality of each sensor, actuator, and communication interface before integrating the complete system.</p>
+  <p>However, as more components were added, the number of jumper wires increased significantly. The overlapping wires made it difficult to trace individual connections, identify wiring errors, and troubleshoot communication issues. Additionally, the temporary nature of breadboard connections made the circuit susceptible to loose connections, particularly when the satellite was moved or rotated.</p>
+  <p>To address these issues, we transferred the circuit onto a solderable prototyping board (protoboard). Soldering the connections allowed us to reduce unnecessary wire lengths, organize power distribution, and establish more mechanically secure electrical connections. The protoboard also provided a more compact layout, making it easier to integrate the electronics into the satellite's 3D-printed enclosure.</p>
+  <p>Although the soldered protoboard required more planning and made subsequent circuit modifications more difficult, it improved the overall organization, mechanical stability, and reliability of the electrical system.</p>
+  <h4>Transition from Brushless Motor to Brushed DC Motor</h4>
+  <p>Our initial reaction wheel design used a 2204 brushless gimbal motor equipped with an AS5600 magnetic encoder and a SimpleFOC Mini motor driver. We initially selected this motor for its smooth rotation and ability to provide closed-loop speed control through magnetic encoder feedback.</p>
+  <p>However, during testing with the flywheel attached, we encountered difficulties accelerating the motor to higher rotational speeds. As we increased the target RPM, the motor began skipping and rotating inconsistently. We suspected that the relatively high moment of inertia of the flywheel required more torque during acceleration than the motor could reliably deliver. Repeated attempts to increase the rotational speed eventually resulted in motor failure, potentially due to excessive current draw and overheating. However, during testing, we observed that the reaction wheel did not need to reach a particularly high RPM to produce noticeable rotation of the satellite. Instead, the reaction torque depended primarily on the angular acceleration of the flywheel.</p>
+  <p>Based on this observation, we replaced the brushless gimbal motor with a 720 rpm N20 brushed DC gear motor controlled by a DRV8833 H-bridge motor driver. The integrated gearbox offered greater torque multiplication at lower rotational speeds, making it a more suitable candidate for accelerating the flywheel.</p>
 </section>
 
 <!-- ============================================================
@@ -233,7 +301,7 @@
   <div class="todo">Program structure, execution routines, timing and communication between modules (cores, threads, interrupts, shared data).</div>
   <figure>
     <div class="slot">Software architecture diagram<br>(images/sw_architecture.png)</div>
-    <figcaption>Figure 10. Firmware architecture.</figcaption>
+    <figcaption>Figure 9. Firmware architecture.</figcaption>
   </figure>
   <table>
     <caption>Table 5. Execution routines</caption>
@@ -262,7 +330,7 @@
   <div class="todo">Facial expressions, animations and the state transitions between them.</div>
   <figure>
     <div class="slot">Expression state machine</div>
-    <figcaption>Figure 11. Expression state machine.</figcaption>
+    <figcaption>Figure 10. Expression state machine.</figcaption>
   </figure>
 
   <h3 id="sw-wireless">4.7 Wireless communication</h3>
@@ -283,7 +351,7 @@
   <div class="todo">Mode arbitration and coordination between the subsystems (who wins when remote, auto-tracking and touch disagree).</div>
   <figure>
     <div class="slot">Top-level state machine / flowchart</div>
-    <figcaption>Figure 12. Mode arbitration.</figcaption>
+    <figcaption>Figure 11. Mode arbitration.</figcaption>
   </figure>
 </section>
 
@@ -411,7 +479,7 @@
   <h3 id="appendix-schematics">Appendix C: Schematics</h3>
   <figure>
     <div class="slot">Final schematics</div>
-    <figcaption>Figure 13. Final electrical schematics.</figcaption>
+    <figcaption>Figure 12. Final electrical schematics.</figcaption>
   </figure>
 
   <h3 id="appendix-parts">Appendix D: Parts list</h3>
@@ -432,7 +500,7 @@
   </table>
   <figure>
     <div class="slot">Group photo</div>
-    <figcaption>Figure 14. The team.</figcaption>
+    <figcaption>Figure 13. The team.</figcaption>
   </figure>
 
   <h3 id="references">References</h3>
