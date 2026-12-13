@@ -183,7 +183,9 @@
 
   <h3 id="hw-schematic">3.5 Overall electrical schematic</h3>
   <figure>
-    <div class="slot">Full schematic<br>(images/schematic.png)</div>
+    <a href="images/electrical_con.png">
+      <img src="images/electrical_con.png" alt="Raspberry Pi Pico 2 W connections to the power supply, sensors, OLED, motor driver, servos and solar panels">
+    </a>
     <figcaption>Figure 8. Overall electrical schematic.</figcaption>
   </figure>
 
@@ -472,10 +474,7 @@
   </details>
 
   <h3 id="appendix-schematics">Appendix C: Schematics</h3>
-  <figure>
-    <div class="slot">Final schematics</div>
-    <figcaption>Figure 12. Final electrical schematics.</figcaption>
-  </figure>
+  <p>See Figure 8 in <a href="#hw-schematic">Section 3.5 – Overall electrical schematic</a> for the complete wiring diagram.</p>
 
   <h3 id="appendix-parts">Appendix D: Parts list</h3>
   <table>
@@ -491,11 +490,20 @@
     <tr><th>Member</th><th>Specific contributions</th></tr>
     <tr><td>Ashee B Bansaal (ab3235)</td><td></td></tr>
     <tr><td>Nina Drummond (nhd28)</td><td></td></tr>
-    <tr><td>Xinrong Zhu (xz875)</td><td></td></tr>
+    <tr>
+      <td>Xinrong Zhu (xz875)</td>
+      <td>
+        <ul>
+          <li>Refined the CAD models to accommodate screws in the flywheel and the touch sensor in the face mount. Adjusted tolerances on several models to improve how the parts fit together.</li>
+          <li>Wired the satellite and built the final protoboard connecting all components. Tested each component after connecting it to the board to verify that it worked.</li>
+          <li>Programmed the touch sensor and designed the facial expressions for the OLED display. Wrote the algorithm that selects a random expression when the satellite is touched and switches to an angry expression after too many pats.</li>
+        </ul>
+      </td>
+    </tr>
   </table>
   <figure>
     <div class="slot">Group photo</div>
-    <figcaption>Figure 13. The team.</figcaption>
+    <figcaption>Figure 12. The team.</figcaption>
   </figure>
 
   <h3 id="references">References</h3>
