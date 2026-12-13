@@ -36,7 +36,6 @@
         <li><a href="#hw-components">Electrical Components</a></li>
         <li><a href="#hw-gpio">GPIO and interfaces</a></li>
         <li><a href="#hw-power">Power</a></li>
-        <li><a href="#hw-integration">Integration challenges</a></li>
       </ol>
     </li>
     <li><a href="#software">4. Software Design</a>
@@ -271,17 +270,6 @@
     <tr><td>TTP223 touch sensor</td><td>3.3 V</td><td>Pico 3V3 (OUT)</td></tr>
   </table>
   </div>
-
-  <h3 id="hw-integration">3.9 Mechanical and electrical integration challenges</h3>
-  <h4>Transition from Breadboard to Soldered Protoboard</h4>
-  <p>During the initial stages of development, we assembled the electrical components on a solderless breadboard to facilitate individual component testing and rapid circuit modifications. This approach allowed us to verify the functionality of each sensor, actuator, and communication interface before integrating the complete system.</p>
-  <p>However, as more components were added, the number of jumper wires increased significantly. The overlapping wires made it difficult to trace individual connections, identify wiring errors, and troubleshoot communication issues. Additionally, the temporary nature of breadboard connections made the circuit susceptible to loose connections, particularly when the satellite was moved or rotated.</p>
-  <p>To address these issues, we transferred the circuit onto a solderable prototyping board (protoboard). Soldering the connections allowed us to reduce unnecessary wire lengths, organize power distribution, and establish more mechanically secure electrical connections. The protoboard also provided a more compact layout, making it easier to integrate the electronics into the satellite's 3D-printed enclosure.</p>
-  <p>Although the soldered protoboard required more planning and made subsequent circuit modifications more difficult, it improved the overall organization, mechanical stability, and reliability of the electrical system.</p>
-  <h4>Transition from Brushless Motor to Brushed DC Motor</h4>
-  <p>Our initial reaction wheel design used a 2204 brushless gimbal motor equipped with an AS5600 magnetic encoder and a SimpleFOC Mini motor driver. We initially selected this motor for its smooth rotation and ability to provide closed-loop speed control through magnetic encoder feedback.</p>
-  <p>However, during testing with the flywheel attached, we encountered difficulties accelerating the motor to higher rotational speeds. As we increased the target RPM, the motor began skipping and rotating inconsistently. We suspected that the relatively high moment of inertia of the flywheel required more torque during acceleration than the motor could reliably deliver. Repeated attempts to increase the rotational speed eventually resulted in motor failure, potentially due to excessive current draw and overheating. However, during testing, we observed that the reaction wheel did not need to reach a particularly high RPM to produce noticeable rotation of the satellite. Instead, the reaction torque depended primarily on the angular acceleration of the flywheel.</p>
-  <p>Based on this observation, we replaced the brushless gimbal motor with a 720 rpm N20 brushed DC gear motor controlled by a DRV8833 H-bridge motor driver. The integrated gearbox offered greater torque multiplication at lower rotational speeds, making it a more suitable candidate for accelerating the flywheel.</p>
 </section>
 
 <!-- ============================================================
@@ -390,6 +378,16 @@
      ============================================================ -->
 <section id="challenges">
   <h2><span class="num">6.</span>Challenges and Design Iterations</h2>
+  <h3 id="protoboard">6.1 Transition from Breadboard to Soldered Protoboard</h3>
+  <p>During the initial stages of development, we assembled the electrical components on a solderless breadboard to facilitate individual component testing and rapid circuit modifications. This approach allowed us to verify the functionality of each sensor, actuator, and communication interface before integrating the complete system.</p>
+  <p>However, as more components were added, the number of jumper wires increased significantly. The overlapping wires made it difficult to trace individual connections, identify wiring errors, and troubleshoot communication issues. Additionally, the temporary nature of breadboard connections made the circuit susceptible to loose connections, particularly when the satellite was moved or rotated.</p>
+  <p>To address these issues, we transferred the circuit onto a solderable prototyping board (protoboard). Soldering the connections allowed us to reduce unnecessary wire lengths, organize power distribution, and establish more mechanically secure electrical connections. The protoboard also provided a more compact layout, making it easier to integrate the electronics into the satellite's 3D-printed enclosure.</p>
+  <p>Although the soldered protoboard required more planning and made subsequent circuit modifications more difficult, it improved the overall organization, mechanical stability, and reliability of the electrical system.</p>
+  <h3 id="motor-change">6.2 Transition from Brushless Motor to Brushed DC Motor</h3>
+  <p>Our initial reaction wheel design used a 2204 brushless gimbal motor equipped with an AS5600 magnetic encoder and a SimpleFOC Mini motor driver. We initially selected this motor for its smooth rotation and ability to provide closed-loop speed control through magnetic encoder feedback.</p>
+  <p>However, during testing with the flywheel attached, we encountered difficulties accelerating the motor to higher rotational speeds. As we increased the target RPM, the motor began skipping and rotating inconsistently. We suspected that the relatively high moment of inertia of the flywheel required more torque during acceleration than the motor could reliably deliver. Repeated attempts to increase the rotational speed eventually resulted in motor failure, potentially due to excessive current draw and overheating. However, during testing, we observed that the reaction wheel did not need to reach a particularly high RPM to produce noticeable rotation of the satellite. Instead, the reaction torque depended primarily on the angular acceleration of the flywheel.</p>
+  <p>Based on this observation, we replaced the brushless gimbal motor with a 720 rpm N20 brushed DC gear motor controlled by a DRV8833 H-bridge motor driver. The integrated gearbox offered greater torque multiplication at lower rotational speeds, making it a more suitable candidate for accelerating the flywheel.</p>
+
   <div class="todo">The course requires a discussion of what did not work.
     <ul>
       <li>Initial design versus final implementation.</li>
