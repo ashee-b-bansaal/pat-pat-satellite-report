@@ -26,17 +26,16 @@
         <li><a href="#existing">Existing technologies</a></li>
       </ol>
     </li>
-    <li><a href="#hardware">3. Hardware and Mechanical</a>
+    <li><a href="#hardware">3. Mechanical and Electrical Design</a>
       <ol>
+        <li><a href="#hw-base">Base and motor</a></li>
+        <li><a href="#hw-body">Body and CAD</a></li>
+        <li><a href="#hw-wings">Solar panels and servos</a></li>
+        <li><a href="#hw-remote">Wireless controller</a></li>
         <li><a href="#hw-schematic">Schematic</a></li>
         <li><a href="#hw-components">Electrical Components</a></li>
         <li><a href="#hw-gpio">GPIO and interfaces</a></li>
         <li><a href="#hw-power">Power</a></li>
-        <li><a href="#hw-base">Base and motor</a></li>
-        <li><a href="#hw-body">Body and CAD</a></li>
-        <li><a href="#hw-wings">Solar panels and servos</a></li>
-        <li><a href="#hw-face">OLED, touch, light</a></li>
-        <li><a href="#hw-remote">Wireless controller</a></li>
         <li><a href="#hw-integration">Integration challenges</a></li>
       </ol>
     </li>
@@ -158,18 +157,37 @@
 </section>
 
 <!-- ============================================================
-     3. HARDWARE AND MECHANICAL DESIGN
+     3. MECHANICAL AND ELECTRICAL DESIGN
      ============================================================ -->
 <section id="hardware">
-  <h2><span class="num">3.</span>Hardware and Mechanical Design</h2>
+  <h2><span class="num">3.</span>Mechanical and Electrical Design</h2>
 
-  <h3 id="hw-schematic">3.1 Overall electrical schematic</h3>
+  <h3 id="hw-base">3.1 Rotating base and motor assembly</h3>
+  <div class="todo">Bearing and base, reaction wheel, motor and driver, position sensor.</div>
+
+  <h3 id="hw-body">3.2 Satellite body and 3D-printed CAD design</h3>
+  <div class="row">
+    <figure><div class="slot">CAD render</div><figcaption>Figure 4. CAD render of the body.</figcaption></figure>
+    <figure><div class="slot">Photo of printed body</div><figcaption>Figure 5. Printed and assembled body.</figcaption></figure>
+  </div>
+
+  <h3 id="hw-wings">3.3 Solar panels and servo mechanisms</h3>
+  <div class="todo">Solar panel wings, servos, how panel output is measured.</div>
+
+  <h3 id="hw-remote">3.4 Wireless controller hardware and enclosure</h3>
+  <div class="todo">Remote Pico, controller input, enclosure CAD.</div>
+  <div class="row">
+    <figure><div class="slot">Controller CAD render</div><figcaption>Figure 6. Controller enclosure CAD.</figcaption></figure>
+    <figure><div class="slot">Controller photo</div><figcaption>Figure 7. Built controller.</figcaption></figure>
+  </div>
+
+  <h3 id="hw-schematic">3.5 Overall electrical schematic</h3>
   <figure>
     <div class="slot">Full schematic<br>(images/schematic.png)</div>
-    <figcaption>Figure 4. Overall electrical schematic.</figcaption>
+    <figcaption>Figure 8. Overall electrical schematic.</figcaption>
   </figure>
 
-  <h3 id="hw-components">3.2 Electrical Components</h3>
+  <h3 id="hw-components">3.6 Electrical Components</h3>
   <table>
     <caption>Table 3. Electrical Components and Their Functionalities</caption>
     <tr><th>Component</th><th>Part number</th><th>Function</th></tr>
@@ -187,11 +205,11 @@
     <tr><td>Schottky diode</td><td>1N5819</td><td>Prevents reverse current from the Pico's USB power supply into the external power circuit.</td></tr>
   </table>
 
-  <h3 id="hw-gpio">3.3 GPIO assignments and communication interfaces</h3>
+  <h3 id="hw-gpio">3.7 GPIO assignments and communication interfaces</h3>
   <p>The Raspberry Pi Pico 2 W served as the central controller for all sensors, actuators, and display components. The electrical connections were organized using two independent I²C buses, PWM outputs, digital GPIO pins, and analog inputs.</p>
   <p>The MPU6050 inertial measurement unit and SSD1306 OLED display shared the I²C0 bus, with their SDA and SCL lines connected to GP0 and GP1, respectively. Both devices were powered by the Pico’s 3.3 V supply. Their different I²C addresses allowed them to communicate independently over the same bus.</p>
   <p>The two BH1750 light sensors were connected to the I²C1 bus through GP10 (SDA) and GP11 (SCL). To avoid address conflicts, the right sensor's ADDR pin was connected to 3.3 V, assigning it the address 0x5C, while the left sensor's ADDR pin was connected to ground, assigning it the address 0x23.</p>
-  <p>The DRV8833 motor driver's AIN1 and AIN2 inputs were connected to GP2 and GP3, respectively, allowing bidirectional PWM control of the N20 motor. The nSLEEP pin was connected to GP5 to enable or disable the driver, and GP6 was reserved for the nFAULT signal. The motor terminals were connected to AOUT1 and AOUT2.</p>
+  <p>The DRV8833 motor driver's AIN1 and AIN2 inputs were connected to GP2 and GP3, respectively, allowing bidirectional PWM control of the N20 motor. The nSLEEP pin was connected to GP5 to enable or disable the driver. The motor terminals were connected to AOUT1 and AOUT2.</p>
   <p>The right and left servo motors received PWM control signals from GP12 and GP13, respectively. Both servos were supplied with regulated 5 V power. The right and left solar panel outputs were connected to GP27 (ADC1) and GP28 (ADC2), respectively, allowing the microcontroller to independently measure their generated voltages.</p>
   <p>The TTP223 capacitive touch sensor was powered by the 3.3 V supply, with its digital output connected to GP9 to detect user interactions.</p>
   <p>All components shared a common ground to maintain a consistent electrical reference throughout the system.</p>
@@ -206,7 +224,6 @@
     <tr><td>DRV8833</td><td>AIN1</td><td>GP2</td><td>4</td></tr>
     <tr><td>DRV8833</td><td>AIN2</td><td>GP3</td><td>5</td></tr>
     <tr><td>DRV8833</td><td>nSLEEP</td><td>GP5</td><td>7</td></tr>
-    <tr><td>DRV8833</td><td>nFAULT (optional)</td><td>GP6</td><td>9</td></tr>
     <tr><td>TTP223 touch sensor</td><td>OUT</td><td>GP9</td><td>12</td></tr>
     <tr><td>Both BH1750 sensors</td><td>SDA</td><td>GP10</td><td>14</td></tr>
     <tr><td>Both BH1750 sensors</td><td>SCL</td><td>GP11</td><td>15</td></tr>
@@ -215,12 +232,12 @@
     <tr><td>Right solar panel</td><td>Positive output</td><td>GP27 (ADC1)</td><td>32</td></tr>
     <tr><td>Left solar panel</td><td>Positive output</td><td>GP28 (ADC2)</td><td>34</td></tr>
     <tr><td>Sensors and OLED</td><td>VCC</td><td>3V3 (OUT)</td><td>36</td></tr>
-    <tr><td>Regulated 5 V supply</td><td>Positive output</td><td>VSYS</td><td>39</td></tr>
+    <tr><td>Regulated 5 V supply</td><td>Positive output (across diode)</td><td>VSYS</td><td>39</td></tr>
     <tr><td>All components</td><td>GND</td><td>GND</td><td>Common ground</td></tr>
   </table>
   </div>
 
-  <h3 id="hw-power">3.4 Power supply and distribution</h3>
+  <h3 id="hw-power">3.8 Power supply and distribution</h3>
   <p>The satellite was powered by a two-cell series (2S) battery pack with a nominal voltage of 7.4 V and a fully charged voltage of 8.4 V. The battery output was connected to a buck converter that stepped down the voltage to a regulated 5 V, which served as the primary power supply for the entire system.</p>
   <h4>5 V Power Distribution</h4>
   <p>The regulated 5 V supply was distributed to three components:</p>
@@ -255,29 +272,7 @@
   </table>
   </div>
 
-  <h3 id="hw-base">3.5 Rotating base and motor assembly</h3>
-  <div class="todo">Bearing and base, reaction wheel, motor and driver, position sensor.</div>
-
-  <h3 id="hw-body">3.6 Satellite body and 3D-printed CAD design</h3>
-  <div class="row">
-    <figure><div class="slot">CAD render</div><figcaption>Figure 5. CAD render of the body.</figcaption></figure>
-    <figure><div class="slot">Photo of printed body</div><figcaption>Figure 6. Printed and assembled body.</figcaption></figure>
-  </div>
-
-  <h3 id="hw-wings">3.7 Solar panels and servo mechanisms</h3>
-  <div class="todo">Solar panel wings, servos, how panel output is measured.</div>
-
-  <h3 id="hw-face">3.8 OLED, touch and light-sensing hardware</h3>
-  <div class="todo">OLED display, touch sensor, light sensors: wiring and placement.</div>
-
-  <h3 id="hw-remote">3.9 Wireless controller hardware and enclosure</h3>
-  <div class="todo">Remote Pico, controller input, enclosure CAD.</div>
-  <div class="row">
-    <figure><div class="slot">Controller CAD render</div><figcaption>Figure 7. Controller enclosure CAD.</figcaption></figure>
-    <figure><div class="slot">Controller photo</div><figcaption>Figure 8. Built controller.</figcaption></figure>
-  </div>
-
-  <h3 id="hw-integration">3.10 Mechanical and electrical integration challenges</h3>
+  <h3 id="hw-integration">3.9 Mechanical and electrical integration challenges</h3>
   <h4>Transition from Breadboard to Soldered Protoboard</h4>
   <p>During the initial stages of development, we assembled the electrical components on a solderless breadboard to facilitate individual component testing and rapid circuit modifications. This approach allowed us to verify the functionality of each sensor, actuator, and communication interface before integrating the complete system.</p>
   <p>However, as more components were added, the number of jumper wires increased significantly. The overlapping wires made it difficult to trace individual connections, identify wiring errors, and troubleshoot communication issues. Additionally, the temporary nature of breadboard connections made the circuit susceptible to loose connections, particularly when the satellite was moved or rotated.</p>
