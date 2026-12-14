@@ -1,0 +1,18 @@
+.pl {
+  position: fixed; inset: 0; z-index: 100;
+  background: var(--ink); color: var(--sky);
+  display: grid; place-content: center; justify-items: center; gap: 28px;
+  clip-path: circle(150% at 50% 50%);
+}
+.pl__screen { width: min(420px, 72vw); }
+.pl__log {
+  margin: 0; width: min(420px, 72vw); min-height: 9.6em;
+  font-size: 13px; line-height: 1.6; color: rgba(104, 229, 255, .85); white-space: pre-wrap;
+}
+.pl__log b { color: rgba(104, 229, 255, .4); font-weight: 400; }
+.pl__caret { animation: plblink .8s steps(1) infinite; }
+@keyframes plblink { 50% { opacity: 0; } }
+.pl__bar { width: min(420px, 72vw); height: 6px; border-radius: 9px; background: rgba(104, 229, 255, .15); overflow: hidden; }
+.pl__bar span { display: block; height: 100%; background: var(--sky); transform-origin: 0 50%; transition: transform .2s var(--out); }
+.skip { position: fixed; left: 16px; top: -60px; z-index: 200; background: var(--yolk); padding: 10px 16px; border-radius: 999px; border: var(--rim) solid var(--ink); font-weight: 700; }
+.skip:focus { top: 16px; }

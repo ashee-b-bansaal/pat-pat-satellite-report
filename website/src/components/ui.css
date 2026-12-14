@@ -1,0 +1,44 @@
+/* buttons */
+.btn {
+  --h: 64px;
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  height: var(--h); padding: 0 30px;
+  border-radius: 999px; border: var(--rim) solid var(--ink);
+  font: 700 19px/1 var(--text); letter-spacing: -.01em; white-space: nowrap;
+  text-decoration: none;
+  transition: box-shadow .35s var(--out), background-color .35s var(--out), color .35s var(--out);
+  will-change: transform; user-select: none;
+}
+.btn--m { --h: 50px; padding: 0 22px; font-size: 16px; gap: 10px; }
+.btn--primary { background: var(--ink); color: var(--paper); }
+.btn--accent { background: var(--yolk); color: var(--ink); box-shadow: var(--extrude-s); }
+.btn--ghost { background: transparent; color: inherit; border-color: currentColor; }
+.btn--paper { background: var(--paper); color: var(--ink); }
+.btn__label { display: block; line-height: 1; }
+.btn__arrow { display: grid; place-items: center; width: 1.1em; height: 1.1em; transition: transform .5s var(--out); }
+.btn:hover .btn__arrow { transform: translateX(3px); }
+.btn--ghost:hover { background: var(--paper); color: var(--ink); border-color: var(--ink); }
+
+/* tickers */
+.tk { overflow: hidden; width: 100%; }
+.tk__track { display: flex; width: max-content; will-change: transform; }
+.tk--band { background: var(--yolk); height: 42px; border-block: var(--rim) solid var(--ink); }
+.tk--band .tk__track { height: 100%; align-items: center; }
+.tk--band .tk__item { font: 700 14px/1 var(--text); letter-spacing: .08em; text-transform: uppercase; padding: 0 22px; display: flex; align-items: center; gap: 22px; }
+.tk--band .tk__item::after { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--ink); transform: rotate(45deg); }
+.tk--blocks { padding: 18px 0; }
+.tk--blocks .tk__track { gap: 14px; }
+.tk--blocks .tk__item {
+  font: 900 clamp(60px, 8.6vw, 148px)/.94 var(--display);
+  text-transform: uppercase;
+  padding: .12em .32em .06em;
+  border-radius: 32px;
+  border: var(--rim) solid var(--ink);
+  display: inline-flex; align-items: center; gap: .24em;
+}
+.tk--blocks .tk__item:nth-child(5n+1) { background: var(--yolk); }
+.tk--blocks .tk__item:nth-child(5n+2) { background: var(--tongue); }
+.tk--blocks .tk__item:nth-child(5n+3) { background: var(--sky); }
+.tk--blocks .tk__item:nth-child(5n+4) { background: var(--tomato); }
+.tk--blocks .tk__item:nth-child(5n+5) { background: var(--lilac); }

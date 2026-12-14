@@ -1,0 +1,46 @@
+.design .sh__chip { color: var(--paper); }
+.design__h { color: var(--yolk); margin: clamp(56px, 7vw, 100px) 0 24px; }
+.eqs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; color: var(--ink); }
+.eq { padding: 24px; display: grid; gap: 14px; align-content: start; box-shadow: 6px 8px 0 #000; transition: transform var(--hover); }
+.eq:nth-child(1) { rotate: -1.5deg; } .eq:nth-child(2) { rotate: 1deg; } .eq:nth-child(3) { rotate: -.5deg; }
+.eq:hover { transform: translateY(-8px) rotate(1deg); }
+.eq__n { font-size: 13px; opacity: .6; }
+.eq__t { font-size: clamp(34px, 3vw, 48px); }
+.eq__math { background: var(--paper); border: var(--rim) solid var(--ink); border-radius: var(--r-s); padding: 18px 12px; overflow-x: auto; }
+.eq__math math { font-size: clamp(18px, 1.6vw, 24px); }
+.eq .todo, .eq p { font-size: 15px; margin: 0; }
+@media (max-width: 960px) { .eqs { grid-template-columns: 1fr; } }
+
+.arch { display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: start; }
+.arch__scroll { overflow-x: auto; border-radius: var(--r-m); border: var(--rim) solid #3a2f2b; background:
+  radial-gradient(circle, rgba(255,251,242,.08) 1.2px, transparent 1.4px) 0 0 / 22px 22px; padding: 18px; }
+.arch__svg { min-width: 820px; width: 100%; height: auto; }
+.arch__wire { fill: none; stroke: rgba(255,251,242,.35); stroke-width: 3; stroke-dasharray: 2 7; stroke-linecap: round; }
+.arch__dot { fill: var(--sky); stroke: var(--ink); stroke-width: 2; }
+.k-bt .arch__dot { fill: var(--lilac); }
+.k-cmd .arch__dot { fill: var(--yolk); }
+.k-tlm .arch__dot { fill: var(--mint); }
+.k-bus .arch__dot { fill: var(--paper); }
+.arch__tag { fill: rgba(255,251,242,.75); font: 700 12px var(--mono); }
+.arch__node { cursor: pointer; outline: none; }
+.arch__box { stroke: var(--ink); stroke-width: 3; transition: transform .45s var(--spring); }
+.arch__shadow { fill: #000; }
+.arch__node .arch__box, .arch__node text { transform-box: fill-box; }
+.arch__node.is-on .arch__box { stroke: var(--paper); stroke-width: 4; }
+.arch__node:focus-visible .arch__box { stroke: var(--yolk); stroke-width: 5; }
+.c-lilac .arch__box { fill: var(--lilac); } .c-yolk .arch__box { fill: var(--yolk); } .c-tomato .arch__box { fill: var(--tomato); }
+.c-cobalt .arch__box { fill: var(--cobalt); } .c-sky .arch__box { fill: var(--sky); } .c-tongue .arch__box { fill: var(--tongue); } .c-mint .arch__box { fill: var(--mint); }
+.arch__title { font: 900 22px var(--display); text-transform: uppercase; fill: var(--ink); }
+.c-cobalt .arch__title, .c-cobalt .arch__sub { fill: var(--paper); }
+.arch__sub { font: 500 13px var(--mono); fill: var(--ink); opacity: .8; }
+.arch__core { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
+.arch__coret { font: 700 13px var(--mono); fill: var(--ink); }
+.arch__cores { font: 500 12px var(--text); fill: var(--ink); }
+.arch__info { color: var(--ink); padding: 22px; display: grid; gap: 10px; box-shadow: 6px 8px 0 #000; position: sticky; top: 100px; }
+.arch__info h4 { font-size: 40px; }
+.arch__info.bg-cobalt { color: var(--paper); }
+.arch__info p { margin: 0; font-size: 16px; }
+@media (max-width: 1000px) { .arch { grid-template-columns: 1fr; } .arch__info { position: static; } }
+
+.design__two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+@media (max-width: 800px) { .design__two { grid-template-columns: 1fr; } }

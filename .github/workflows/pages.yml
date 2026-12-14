@@ -1,0 +1,71 @@
+# Publishes two sites to GitHub Pages on every push to main or website-v1:
+#   /     the plain HTML report (root of main)
+#   /v1/  the interactive website (website/ on the website-v1 branch),
+#         with its text imported from main's index.html
+name: Publish report sites
+
+on:
+  push:
+    branches: [main, website-v1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the plain report (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: report
+
+      - name: Get the website (website-v1)
+        uses: actions/checkout@v4
+        with:
+          ref: website-v1
+          path: v1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: v1/website/package-lock.json
+
+      - name: Build the website from main's report text
+        working-directory: v1/website
+        env:
+          REPORT_HTML: ${{ github.workspace }}/report/index.html
+        run: |
+          npm ci
+          npm run build
+
+      - name: Put both sites together
+        run: |
+          mkdir -p _site
+          rsync -a --exclude .git --exclude .github --exclude website report/ _site/
+          mkdir -p _site/v1
+          cp -R v1/website/dist/. _site/v1/
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

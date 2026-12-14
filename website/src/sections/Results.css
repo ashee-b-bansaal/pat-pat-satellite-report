@@ -1,0 +1,30 @@
+.metrics { list-style: none; margin: 0 0 40px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.metric { background: var(--paper); padding: 20px 22px; display: grid; gap: 10px; }
+.metric__v { font-size: clamp(64px, 6.4vw, 110px); }
+.metric__v small { font-size: .38em; margin-left: .1em; }
+.metric__note { font-size: 14px; opacity: .7; }
+.metric.is-todo { border-style: dashed; box-shadow: none; background: rgba(255,251,242,.55); }
+@media (max-width: 1000px) { .metrics { grid-template-columns: 1fr 1fr; } }
+
+.results__two { display: grid; grid-template-columns: 1.5fr 1fr; gap: 32px; align-items: start; }
+.results__copy { display: grid; gap: 16px; }
+@media (max-width: 900px) { .results__two { grid-template-columns: 1fr; } }
+
+.hist { margin: 0; background: var(--paper); padding: 22px; }
+.hist__cap { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 18px; font-size: 13px; }
+.hist__svg { width: 100%; height: 220px; }
+.hist__grid { stroke: rgba(26,19,17,.12); stroke-width: .3; vector-effect: non-scaling-stroke; }
+.hist__bar { fill: var(--cobalt); }
+.hist__svg.is-empty .hist__bar { fill: none; stroke: rgba(26,19,17,.35); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.hist__axis { display: grid; grid-template-columns: repeat(10, 1fr); text-align: center; font-size: 12px; margin-top: 8px; opacity: .7; }
+.hist__unit { margin: 6px 0 0; text-align: center; font-size: 12px; opacity: .55; }
+.wc { display: grid; gap: 16px; }
+.wc__row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; }
+.wc__name { font-size: 13px; }
+.wc__bars { display: grid; gap: 6px; }
+.wc__bar { display: flex; align-items: center; justify-content: flex-end; min-width: 54px; height: 26px; padding: 0 8px; border: 2px solid var(--ink); border-radius: 8px; font: 700 12px var(--mono); }
+.wc__bar--sealed { background: var(--tomato); }
+.wc__bar--open { background: var(--sky); }
+.wc__key { display: flex; gap: 8px; align-items: center; font-size: 12px; margin: 16px 0 0; }
+.wc__sw { width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 4px; display: inline-block; }
+.wc__sw--sealed { background: var(--tomato); } .wc__sw--open { background: var(--sky); margin-left: 10px; }

@@ -5,7 +5,9 @@ Team: Ashee B Bansaal (ab3235), Nina Drummond (nhd28), Xinrong Zhu (xz875).
 
 **[Open the report website](https://ashee-b-bansaal.github.io/pat-pat-satellite-report/)**
 
-The site rebuilds about a minute after every push to `main`. To view it offline, open `index.html` in a browser. Each yellow **TO DO** box marks something still to write; delete the box once its section is done.
+**[Open the interactive website (v1)](https://ashee-b-bansaal.github.io/pat-pat-satellite-report/v1/)**: same report text, with the live face, Packet Lab, clips and the CAD workbench. Its source is in `website/` on the `website-v1` branch.
+
+Both sites rebuild about two minutes after every push to `main` or `website-v1` (GitHub Actions, see `.github/workflows/pages.yml`). To view it offline, open `index.html` in a browser. Each yellow **TO DO** box marks something still to write; delete the box once its section is done.
 
 ## Layout
 

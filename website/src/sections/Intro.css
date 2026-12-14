@@ -1,0 +1,22 @@
+.intro__grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(32px, 6vw, 96px); align-items: start; }
+.intro__body { font-size: clamp(18px, 1.4vw, 21px); max-width: 46ch; }
+.intro__stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.intro__stats li { padding: 22px 22px 20px; display: grid; gap: 10px; font: 500 16px/1.3 var(--text); transition: rotate var(--hover), transform var(--hover); }
+.intro__stats li:hover { rotate: 0deg !important; transform: translateY(-6px); }
+.intro__num { font-size: clamp(64px, 7vw, 112px); }
+@media (max-width: 900px) { .intro__grid { grid-template-columns: 1fr; } }
+
+.player { margin: clamp(64px, 8vw, 120px) 0 0; }
+.player__frame { position: relative; border-radius: var(--r-l); border: var(--rim-l) solid var(--ink); box-shadow: var(--extrude-l); overflow: hidden; background: var(--ink); aspect-ratio: 16 / 9; }
+.player__frame video { width: 100%; height: 100%; object-fit: cover; }
+.player__go { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: rgba(26,19,17,.25); transition: background .4s; }
+.player__go:hover { background: rgba(26,19,17,.05); }
+.player__face { width: clamp(140px, 16vw, 230px); padding: 22px 26px; background: var(--oled); border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center; border: var(--rim-l) solid var(--ink); box-shadow: 0 0 0 10px var(--yolk), 0 0 0 13px var(--ink), var(--extrude-l); transition: transform .6s var(--spring); }
+.player__go:hover .player__face { transform: scale(1.08) rotate(-4deg); }
+.player__label { font-size: clamp(32px, 3.4vw, 54px); color: var(--paper); text-shadow: 3px 4px 0 var(--ink); }
+.player__rec { position: absolute; top: 18px; left: 20px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(26,19,17,.7); color: var(--paper); font-size: 12px; pointer-events: none; }
+.player__rec i { width: 9px; height: 9px; border-radius: 50%; background: var(--tomato); animation: plblink 1.2s steps(1) infinite; }
+.player figcaption { margin-top: 18px; }
+
+.blockband { overflow: hidden; padding: 20px 0; }
+.tk__face { width: .9em; display: inline-block; padding: .06em .08em; background: var(--oled); border-radius: .14em; border: var(--rim) solid var(--ink); }

@@ -1,0 +1,25 @@
+.strip { overflow: hidden; padding: 30px 0 70px; cursor: grab; touch-action: pan-y; user-select: none; }
+.strip:active { cursor: grabbing; }
+.strip__track { list-style: none; margin: 0; padding: 0 var(--pad); display: flex; gap: 28px; width: max-content; will-change: transform; }
+.snap { width: clamp(250px, 24vw, 340px); flex: none; transition: rotate var(--hover); }
+.snap:hover { rotate: 0deg !important; }
+.snap__card { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4.1; perspective: 1200px; text-align: left; }
+.snap__front, .snap__back { position: absolute; inset: 0; border: var(--rim) solid var(--ink); border-radius: 18px; box-shadow: var(--extrude-m); backface-visibility: hidden; transition: transform .8s var(--spring); }
+.snap__front { background: var(--paper); padding: 12px 12px 0; display: flex; flex-direction: column; }
+.snap__front img { flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 8px; border: 2px solid var(--ink); pointer-events: none; }
+.snap__cap { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 4px 14px; font-size: 15px; }
+.snap__cap .mono { font-size: 12px; opacity: .6; white-space: nowrap; }
+.snap__back { transform: rotateY(180deg); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.snap__back .display { font-size: 44px; }
+.snap__back .mono { font-size: 12px; }
+.snap__back .todo { font-size: 15px; }
+.snap__back.bg-cobalt { color: var(--paper); }
+.snap__card.is-flipped .snap__front { transform: rotateY(-180deg); }
+.snap__card.is-flipped .snap__back { transform: rotateY(0deg); }
+
+.fixes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.fix { background: var(--paper); padding: 22px; display: flex; gap: 18px; align-items: start; }
+.fix__n { font-size: 64px; color: var(--tomato); -webkit-text-stroke: 2px var(--ink); }
+.fix__t { font-size: 32px; margin-bottom: 8px; }
+.fix p, .fix .todo { margin: 0; font-size: 16px; }
+@media (max-width: 800px) { .fixes { grid-template-columns: 1fr; } }

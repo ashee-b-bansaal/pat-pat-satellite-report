@@ -1,0 +1,35 @@
+.pill {
+  position: fixed; z-index: 60; top: 18px; left: 50%;
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px; border-radius: 999px;
+  background: var(--paper); border: var(--rim) solid var(--ink); box-shadow: var(--extrude-s);
+  transform: translate(-50%, -140%); transition: transform .7s var(--spring);
+}
+.pill.is-shown { transform: translate(-50%, 0); }
+.pill__home { width: 64px; height: 40px; border-radius: 999px; background: var(--oled); display: grid; place-items: center; padding: 6px 8px; }
+.pill__face { width: 100%; }
+.pill__now { display: flex; align-items: center; gap: 10px; padding: 0 12px; font: 700 15px/1 var(--text); white-space: nowrap; min-width: 168px; }
+.pill__now .mono { font-size: 12px; opacity: .55; }
+.pill__menu { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 6px; border-radius: 999px; background: var(--ink); color: var(--paper); font: 700 15px/1 var(--text); }
+.pill__menu svg { width: 30px; height: 30px; transform: rotate(-90deg); }
+.pill__track { fill: none; stroke: rgba(255,251,242,.2); stroke-width: 4; }
+.pill__ring { fill: none; stroke: var(--yolk); stroke-width: 4; stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; }
+@media (max-width: 560px) { .pill__now { min-width: 0; } .pill__now span:last-child { display: none; } }
+
+.menu { position: fixed; inset: 0; z-index: 55; background: var(--cobalt); color: var(--paper); overflow: auto; }
+.menu[hidden] { display: none; }
+.menu__inner { padding: clamp(84px, 12vh, 110px) 0 48px; }
+.menu__head { display: flex; align-items: center; gap: 18px; margin-bottom: 28px; }
+.menu__face { width: 120px; }
+.menu__list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.menu__item {
+  display: inline-flex; align-items: baseline; gap: .3em;
+  font-size: clamp(40px, min(6.4vw, 8vh), 104px);
+  padding: .1em .32em .04em; border-radius: 28px;
+  border: var(--rim) solid var(--ink); color: var(--ink); box-shadow: var(--extrude-m);
+  transition: transform var(--hover);
+}
+.menu__item .mono { font-size: .28em; font-weight: 700; transform: translateY(-1.4em); }
+.menu__item:hover, .menu__item:focus-visible { transform: rotate(-2deg) scale(1.05); }
+.menu__item.c0 { background: var(--yolk); } .menu__item.c1 { background: var(--tongue); }
+.menu__item.c2 { background: var(--sky); } .menu__item.c3 { background: var(--tomato); } .menu__item.c4 { background: var(--lilac); }

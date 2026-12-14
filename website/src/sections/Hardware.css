@@ -1,0 +1,22 @@
+.hw { position: relative; overflow: hidden; padding-block: clamp(70px, 10vh, 120px); }
+.hw__inner { position: relative; display: grid; gap: 40px; }
+.hw__head { color: var(--paper); }
+.hw__bot { margin-top: -20px; }
+.hw__part { background: var(--paper); }
+.wb { display: grid; gap: 22px; color: var(--paper); }
+.wb__head { display: grid; gap: 10px; max-width: 760px; }
+.wb__live { display: inline-flex; align-items: center; gap: 10px; }
+.wb__live i { width: 12px; height: 12px; border-radius: 50%; background: var(--mint); border: 2px solid var(--ink); animation: wbpulse 1.6s ease-in-out infinite; }
+@keyframes wbpulse { 50% { box-shadow: 0 0 0 7px rgba(47, 210, 122, .25); } }
+.wb__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+.wb__card { display: grid; gap: 12px; padding: 12px; color: var(--ink); transition: transform var(--hover); }
+.wb__card:hover, .wb__card:focus-visible { transform: translateY(-6px) rotate(-1deg); }
+.wb__shot { display: block; aspect-ratio: 16 / 10; border-radius: 10px; border: 2px solid var(--ink); overflow: hidden;
+  background: #0d1117 radial-gradient(circle at 50% 60%, rgba(104, 229, 255, .25), transparent 60%); }
+.wb__shot img { width: 100%; height: 100%; object-fit: cover; }
+.wb__meta { display: grid; gap: 4px; }
+.wb__meta b { font-size: 30px; }
+.wb__meta .mono { font-size: 12px; opacity: .7; }
+.wb__go { justify-self: start; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: var(--ink); color: var(--paper); }
+@media (prefers-reduced-motion: reduce) { .wb__live i { animation: none; } }
+.wb__card, .wb__card * { text-decoration: none; }

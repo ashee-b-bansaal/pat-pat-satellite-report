@@ -1,0 +1,60 @@
+.td { position: relative; }
+.td__track { position: relative; height: 640vh; }
+.td__sticky { position: sticky; top: 0; height: 100svh; padding-block: var(--frame); }
+.td__stage { height: 100%; overflow: hidden; }
+.td__stars {
+  position: absolute; inset: 0; opacity: .9;
+  background-image:
+    radial-gradient(2px 2px at 12% 18%, var(--paper) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 72% 12%, var(--paper) 50%, transparent 51%),
+    radial-gradient(2px 2px at 86% 64%, var(--yolk) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 30% 78%, var(--paper) 50%, transparent 51%),
+    radial-gradient(2.5px 2.5px at 55% 40%, var(--sky) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 6% 60%, var(--paper) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 92% 30%, var(--paper) 50%, transparent 51%),
+    radial-gradient(2px 2px at 42% 8%, var(--tongue) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 64% 88%, var(--paper) 50%, transparent 51%),
+    radial-gradient(circle at 50% 120%, rgba(104,229,255,.35), transparent 60%);
+  background-size: 420px 420px, 380px 380px, 520px 520px, 300px 300px, 640px 640px, 460px 460px, 350px 350px, 560px 560px, 410px 410px, 100% 100%;
+}
+.td__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.td__labels { position: absolute; inset: 0; pointer-events: none; }
+.td__label { position: absolute; left: 0; top: 0; opacity: 0; display: flex; align-items: center; gap: 0; transition: opacity .35s var(--out); will-change: transform; }
+.td__label i { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--yolk); border: 3px solid var(--ink); flex: none; position: relative; }
+.td__label i::after { content: ''; position: absolute; left: 7px; top: 0; width: 44px; height: 3px; background: var(--paper); transform: translateY(-1.5px); }
+.td__label span { margin-left: 50px; transform: translateY(-50%); padding: 8px 14px; border-radius: 999px; background: var(--paper); border: var(--rim) solid var(--ink); font: 700 15px/1 var(--text); white-space: nowrap; box-shadow: var(--extrude-s); color: var(--ink); }
+.td__label.is-key span { background: var(--yolk); }
+
+.td__head { position: absolute; left: var(--pad); top: clamp(80px, 12vh, 140px); color: var(--paper); transition: opacity .6s var(--out), transform .8s var(--out); }
+.td__head.is-away { opacity: 0; transform: translateY(-40px); pointer-events: none; }
+.td__title { font-size: clamp(80px, 12vw, 210px); margin-top: 18px; text-shadow: 6px 8px 0 var(--ink); }
+.td__hint { margin-top: 20px; opacity: .8; }
+
+.td__card {
+  position: absolute; left: var(--pad); bottom: clamp(80px, 12vh, 120px); width: min(420px, calc(100% - 2 * var(--pad)));
+  background: var(--paper); color: var(--ink); padding: 22px 24px 24px; display: grid; gap: 10px;
+  opacity: 0; transform: translateY(30px) rotate(-2deg); transition: opacity .5s var(--out), transform .7s var(--spring);
+}
+.td__card.is-in { opacity: 1; transform: translateY(0) rotate(-1deg); }
+.td__idx { font-size: 13px; opacity: .6; }
+.td__name { font-size: clamp(44px, 4.6vw, 72px); }
+.td__who { color: var(--cobalt); }
+.td__card p, .td__card .todo { margin: 0; font-size: 16px; }
+
+.td__rail { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); list-style: none; margin: 0; padding: 6px; display: flex; gap: 6px; border-radius: 999px; background: rgba(26,19,17,.45); }
+.td__rail li { height: 10px; width: 10px; border-radius: 99px; background: rgba(255,251,242,.35); transition: width .5s var(--spring), background .3s; overflow: hidden; }
+.td__rail li span { visibility: hidden; }
+.td__rail li.is-past { background: var(--paper); }
+.td__rail li.is-on { width: 40px; background: var(--yolk); }
+@media (max-width: 760px) {
+  .td__label span { font-size: 12px; padding: 6px 10px; }
+  .td__card { bottom: 64px; padding: 16px 18px; }
+}
+
+/* flat version for machines without WebGL */
+.td__flat { padding: clamp(90px, 12vh, 140px) var(--pad) var(--pad); display: grid; gap: 32px; }
+.td__flat .td__head { position: static; }
+.td__flatimg { width: min(640px, 100%); justify-self: center; filter: drop-shadow(10px 12px 0 var(--ink)); }
+.td__flatlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; color: var(--ink); }
+.td__flatlist .td__name { font-size: clamp(34px, 3vw, 48px); margin: 6px 0; }

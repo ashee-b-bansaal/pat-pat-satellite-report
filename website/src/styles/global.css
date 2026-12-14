@@ -1,0 +1,129 @@
+/* Pat Pat Satellite: tokens. The palette is the robot's own filament colours. */
+:root {
+  --cream: #FFF3DC;
+  --paper: #FFFBF2;
+  --ink: #1A1311;
+  --ink-2: #3A2A24;
+  --cobalt: #2340E8;   /* body panels */
+  --yolk: #FFD23F;     /* solar wing frames (v1) */
+  --tomato: #FF6A1F;   /* solar wing frames (v2) */
+  --tongue: #FF8EC0;   /* side panel */
+  --lilac: #B8A4FF;    /* the base */
+  --mint: #2FD27A;     /* bottom frame */
+  --sky: #68E5FF;      /* OLED pixels */
+  --oled: #05080C;
+
+  --display: 'Big Shoulders Display', Impact, sans-serif;
+  --text: 'Funnel Sans', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --lh-display: .94;
+
+  --r-s: 12px; --r-m: 24px; --r-l: 40px; --r-xl: 56px;
+  --rim: 3px; --rim-l: 5px;
+  --extrude-s: 3px 4px 0 var(--ink);
+  --extrude-m: 6px 8px 0 var(--ink);
+  --extrude-l: 9px 12px 0 var(--ink);
+
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --out: cubic-bezier(.22, 1, .36, 1);
+  --hover: .55s cubic-bezier(.22, 1, .36, 1);
+  --frame: clamp(8px, 1.2vw, 16px);
+  --pad: clamp(20px, 5vw, 88px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+body {
+  background: var(--ink);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 18px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
+}
+img, svg, video, canvas { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; }
+::selection { background: var(--yolk); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; border-radius: 6px; }
+
+.display {
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: var(--lh-display);
+  letter-spacing: 0;
+  margin: 0;
+  text-wrap: balance;
+}
+.label { font: 700 13px/1 var(--text); letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.lead { font: 500 clamp(20px, 1.8vw, 28px)/1.35 var(--text); margin: 0; text-wrap: pretty; }
+p { text-wrap: pretty; }
+
+/* The whole report sits in an ink frame, panels inside it */
+.frame { padding: 0 var(--frame); }
+.panel { background: var(--paper); border-radius: var(--r-l); position: relative; overflow: hidden; }
+.section { margin-top: var(--frame); scroll-margin-top: 16px; }
+.wrap { width: min(1320px, 100% - 2 * var(--pad)); margin: 0 auto; }
+.pad-y { padding-block: clamp(72px, 10vw, 160px); }
+
+.bg-cream { background: var(--cream); } .bg-paper { background: var(--paper); }
+.bg-cobalt { background: var(--cobalt); color: var(--paper); } .bg-yolk { background: var(--yolk); }
+.bg-tomato { background: var(--tomato); } .bg-tongue { background: var(--tongue); }
+.bg-lilac { background: var(--lilac); } .bg-mint { background: var(--mint); }
+.bg-ink { background: var(--ink); color: var(--paper); } .bg-sky { background: var(--sky); }
+
+/* word reveal */
+.rv-line { display: block; overflow: hidden; padding-bottom: .06em; margin-bottom: -.06em; }
+.rv-word { display: inline-block; will-change: transform; }
+
+/* section heading: number chip + huge title */
+.sh { display: grid; gap: 22px; margin-bottom: clamp(36px, 5vw, 72px); }
+.sh__chip { display: inline-flex; align-items: center; gap: 10px; justify-self: start; height: 38px; padding: 0 16px 0 6px; border: var(--rim) solid currentColor; border-radius: 999px; font: 700 14px/1 var(--text); letter-spacing: .06em; text-transform: uppercase; }
+.sh__n { display: grid; place-items: center; height: 26px; min-width: 26px; padding: 0 7px; border-radius: 999px; background: var(--ink); color: var(--paper); font: 700 12px/1 var(--mono); }
+.bg-ink .sh__n, .bg-cobalt .sh__n { background: var(--paper); color: var(--ink); }
+.sh__title { font-size: clamp(64px, 10vw, 176px); }
+.sh__lead { max-width: 40ch; }
+
+/* unfinished copy */
+.todo {
+  border: 2px dashed currentColor;
+  border-radius: var(--r-s);
+  padding: 12px 16px 12px 14px;
+  opacity: .78;
+  font-size: .92em;
+  position: relative;
+}
+.todo { display: block; }
+.todo__tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 10px/1.1 var(--text);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+.bg-ink .todo__tag, .bg-cobalt .todo__tag { background: var(--paper); color: var(--ink); }
+
+/* chunky card */
+.card { border: var(--rim) solid var(--ink); border-radius: var(--r-m); box-shadow: var(--extrude-m); }
+
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+
+.counter__unit { font-size: .42em; margin-left: .12em; letter-spacing: .02em; }
+/* focus ring stays visible on blue panels */
+.bg-cobalt :focus-visible, .menu :focus-visible { outline-color: var(--yolk); }
