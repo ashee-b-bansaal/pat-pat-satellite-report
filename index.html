@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='3' width='12' height='11' fill='%23fff' stroke='%23000'/%3E%3Crect x='4' y='6' width='3' height='4' rx='1'/%3E%3Crect x='9' y='6' width='3' height='4' rx='1'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=1797241661">
+  <link rel="stylesheet" href="style.css?v=1797241792">
 </head>
 <body>
 <header class="menubar">
@@ -29,7 +29,9 @@
     <div>
       <p class="kicker">ECE 4760 &middot; Fall 2026 &middot; Final project</p>
       <p class="sound">An interactive desktop satellite that combines the light-tracking capabilities of a satellite with the personality of a robotic pet.</p>
-      <p>Pat Pat is a 120 mm satellite on a bearing. It cannot push on the table, so to turn it spins a small flywheel the other way. Two light sensors tell it where the lamp is, two solar wings tilt to catch the light, and a face on its OLED screen reacts when you pat its head.</p>
+      <p>Meet Pat Pat, a little satellite that lives on your desk. Like a real satellite, it wants to face the sun. Shine a flashlight at it and it turns to look at the light, then tilts its two solar panels to soak it up.</p>
+      <p>Turning is the tricky part. Pat Pat sits on a bearing, so it has nothing to push against, just like a satellite floating in space. Instead it spins a flywheel on its head one way, and its body turns the other way. Real satellites point themselves with the same trick.</p>
+      <p>It also has a face. Its eyes on the little screen follow what it is doing, and if you pat it on the head, it reacts.</p>
       <div class="btn-row">
         <a class="btn default" href="#try">Try the real firmware</a>
         <a class="btn" href="#report">Read the report</a>
@@ -61,7 +63,7 @@
       <div class="try-right">
         <div class="station window" id="station">
       <div class="titlebar"><span class="box close"></span><p class="title">Ground station: Dashboard and Controller</p><span class="box zoom"></span></div>
-      <iframe id="station-frame" src="sim/station.html?v=1797241661" title="Our ground station page, connected to the simulated satellite"></iframe>
+      <iframe id="station-frame" src="sim/station.html?v=1797241792" title="Our ground station page, connected to the simulated satellite"></iframe>
     </div>
       </div>
     </div>
@@ -1255,9 +1257,9 @@ float wing_step(wing_t *w, float power_uw, float dt) {
 </main>
 </div>
 
-<script src="sim/twin.js?v=1797241661"></script>
-<script src="site.js?v=1797241661"></script>
+<script src="sim/twin.js?v=1797241792"></script>
+<script src="site.js?v=1797241792"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="hero.js?v=1797241661"></script>
+<script type="module" src="hero.js?v=1797241792"></script>
 </body>
 </html>
