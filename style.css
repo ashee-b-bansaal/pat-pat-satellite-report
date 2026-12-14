@@ -136,3 +136,26 @@ footer { margin-top: 64px; font-size: 13px; color: var(--muted); border-top: 1px
   main { margin-left: 0; }
   .todo { display: none; }
 }
+
+
+/* Technical report figures and evidence notes (Sections 4–8). */
+.draft-note { background:#f4f6f9; border-left:3px solid #64748b; padding:10px 14px; font-size:14px; }
+.architecture, .flow-stack { background:#f7f8fa; border:1px solid var(--line); border-radius:6px; padding:18px; }
+.arch-block, .flow-node { background:white; border:1px solid #aab4c1; border-radius:5px; padding:12px 14px; text-align:center; color:var(--ink); }
+.arch-block { max-width:620px; margin:0 auto; width:100%; }
+.arch-block strong, .flow-node strong { color:var(--accent); }
+.arch-block small, .arch-arrow small { display:block; line-height:1.45; margin-top:4px; }
+.arch-arrow { font-size:14px; text-align:center; font-weight:600; color:var(--muted); padding:6px 0; }
+.arch-dual { display:flex; align-items:stretch; gap:8px; }
+.arch-dual > .arch-block, .arch-dual > .flow-node { flex:1; min-width:0; }
+.arch-side { align-self:center; min-width:62px; }
+.flow-stack > .flow-node { max-width:620px; margin:0 auto; }
+.plot { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:4px;}
+.status { white-space:nowrap; font-size:12px; font-weight:650; padding:3px 6px; border-radius:3px; margin-right:4px; display:inline-block; }
+.status.good { background:#e6f2ec; color:#286244; }
+.status.neutral { background:#f1ebdc; color:#75551e; }
+@media (max-width:620px) {
+  .arch-dual { flex-direction:column; }
+  .arch-side { transform:rotate(90deg); min-width:0; }
+  table { display:block; overflow-x:auto; }
+}
