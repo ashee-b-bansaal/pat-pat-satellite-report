@@ -62,7 +62,7 @@ a:hover { background: #000; color: #fff; text-decoration: none; }
 .menubar a { color: #000; text-decoration: none; padding: 0 12px; white-space: nowrap; }
 .menubar a:hover, .menubar nav a.on { background: #000; color: #fff; }
 .menubar .apple { display: flex; align-items: center; gap: 8px; }
-.menubar .logo { width: 14px; height: 18px; border-radius: 3px; background: var(--rainbow-v); }
+.menubar .logo { width: 27px; height: 24px; display: block; flex: none; }
 .menubar nav { display: flex; overflow-x: auto; scrollbar-width: none; flex: 1; }
 .menubar .clock { padding: 0 14px; font: 12px/var(--bar) var(--mono); white-space: nowrap; }
 
@@ -103,7 +103,7 @@ a:hover { background: #000; color: #fff; text-decoration: none; }
 .btn-row.center { justify-content: center; }
 
 /* ---------- desks ---------- */
-.js .desk:not(.shown) { display: none; }
+.js .desk:not(.shown) { display: none !important; }
 
 /* Meet Pat Pat */
 #meet { max-width: 1240px; margin: 0 auto; padding: 24px 20px 60px; display: flex; flex-direction: column; gap: 24px; }
@@ -126,7 +126,8 @@ a:hover { background: #000; color: #fff; text-decoration: none; }
 /* the simulator */
 .sim-grid { display: grid; grid-template-columns: minmax(0, 560px) minmax(280px, 1fr); gap: 20px; margin: 16px 0; }
 .sim-stage canvas { display: block; width: 100%; height: auto; border: 1px solid #000; background: #fff; box-shadow: var(--shadow); }
-.sim-stage canvas + canvas { margin-top: 12px; }
+.sim-stage canvas + canvas, .sim-stage #sim-3d + canvas { margin-top: 12px; }
+#sim-3d { width: 100%; aspect-ratio: 560 / 460; height: auto; cursor: grab; touch-action: none; }
 #sim-top { cursor: grab; touch-action: none; }
 #sim-top.dragging { cursor: grabbing; }
 .sim-side { display: flex; flex-direction: column; gap: 10px; }
@@ -283,3 +284,44 @@ footer {
   #report header.title, #report main > section { box-shadow: none; }
   .todo { display: none; }
 }
+
+/* ---- live 3D Pat Pat (title window and Try it) ---- */
+.hero-live { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; padding: 0 22px 22px; align-items: start; }
+.hero-stage { position: relative; }
+#hero-3d { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid #000; box-shadow: var(--shadow); background: #fff; cursor: none; touch-action: none; }
+#hero-3d:active { cursor: pointer; }
+.hero-status { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font: 15px var(--title-font); background: #fff; border: 1px solid #000; padding: 6px 12px; box-shadow: var(--shadow); }
+.hero-status:empty { display: none; }
+.hero-hint { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.viewtabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.viewtabs .btn.on { background: #000; color: #fff; }
+.hero-stage .viewtabs { position: absolute; top: 8px; left: 8px; z-index: 1; margin: 0; }
+
+/* dashboard stat cards, as on the ground station's Dashboard page */
+.dash { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dash .card { background: #fff; border: 1px solid #000; box-shadow: var(--shadow); padding: 0 12px 10px; min-width: 0; }
+.dash .card > .label { position: relative; height: 22px; margin: 0 -12px 10px; background: var(--stripes); border-bottom: 1px solid #000; text-align: center; padding: 0; }
+.dash .card > .label::before, .dash .card > .label::after { content: ""; position: absolute; top: 5px; width: 11px; height: 11px; background: #fff; border: 1px solid #000; }
+.dash .card > .label::before { left: 8px; } .dash .card > .label::after { right: 8px; }
+.dash .card > .label span { background: #fff; padding: 0 8px; font: 15px/22px var(--title-font); }
+.dash .num { font: 600 30px/1 var(--title-font); white-space: nowrap; }
+.dash .num.small { font-size: 20px; }
+.dash .unit { font: 12px/1.4 var(--mono); color: var(--muted); margin-left: 4px; }
+.dash .caption { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.3; }
+.sim-side .dash { gap: 10px; }
+.sim-side .dash .num { font-size: 22px; } .sim-side .dash .num.small { font-size: 16px; }
+@media (max-width: 900px) { .hero-live { grid-template-columns: 1fr; } }
+
+/* the ground station page, live in an iframe */
+.station { margin-top: 22px; }
+#station-frame { display: block; width: 100%; height: 1400px; border: 0; border-top: 1px solid #000; background: #fff; }
+.sim-stage canvas[hidden] { display: none; }
+
+/* Try it as a split screen: the satellite on the left (stays in view), the ground station on the right */
+#meet { max-width: 1560px; }
+.try-split { display: grid; grid-template-columns: minmax(340px, 0.8fr) minmax(0, 1.2fr); gap: 20px; margin: 16px 0; align-items: start; }
+.try-left { position: sticky; top: calc(var(--bar) + 12px); display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - var(--bar) - 24px); overflow: auto; }
+.try-left .sim-side { gap: 8px; }
+.try-left .oled canvas { width: 192px; height: 96px; }
+.try-right .station { margin-top: 0; }
+@media (max-width: 1000px) { .try-split { grid-template-columns: 1fr; } .try-left { position: static; max-height: none; } }

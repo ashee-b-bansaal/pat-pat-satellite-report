@@ -45,13 +45,18 @@
   var top = $('#sim-top');
   if (top && window.PatPatSim) sim = makeSim();
   show(location.hash.slice(1), !!location.hash);
+  // the ground station page grows to its content (Dashboard and Controller differ in height)
+  var sf = $('#station-frame');
+  if (sf) setInterval(function () {
+    try { var h = sf.contentDocument.documentElement.scrollHeight; if (h && Math.abs(h - sf.offsetHeight) > 4) sf.style.height = h + 'px'; } catch (e) {}
+  }, 500);
 
   function makeSim() {
     var D = Math.PI / 180;
-    var tc = top.getContext('2d'), pc = $('#sim-plot').getContext('2d'), oc = $('#sim-oled').getContext('2d');
-    var logEl = $('#sim-log'), lines = [];
+    var tc = top.getContext('2d'), pc = $('#sim-plot') && $('#sim-plot').getContext('2d'), oc = $('#sim-oled').getContext('2d');
+    var logEl = $('#sim-log') || document.createElement('pre'), lines = [];
     var tw = null, booting = false, paused = false, visible = true, last = 0, hist = [], lastHist = -1;
-    var lamp = { on: true, bearing: 25 };
+    var lamp = { on: true, bearing: 25, elevation: 0 };
     var room = 44, speed = 1;
 
     function say(text, cls) {
@@ -83,7 +88,7 @@
     }
     function applyRoom() {
       if (!tw) return;
-      tw.world.lamp = { on: lamp.on, bearing: lamp.bearing, elevation: 0, lux: 115 };
+      tw.world.lamp = { on: lamp.on, bearing: lamp.bearing, elevation: lamp.elevation || 0, lux: 115 };
       tw.world.room = { lux: [room * 40 / 44, room * 47 / 44], wingLight: Math.max(0.05, room / 44) };
     }
     function send(cmd) {
@@ -94,18 +99,29 @@
 
     // controls
     document.querySelectorAll('#try [data-cmd]').forEach(function (b) { b.addEventListener('click', function () { send(b.dataset.cmd); }); });
-    $('#sim-angle-go').addEventListener('click', function () { send('angle ' + (+$('#sim-angle').value || 0)); });
-    $('#sim-form').addEventListener('submit', function (e) { e.preventDefault(); var i = $('#sim-cmd'); send(i.value); i.value = ''; });
+    // A pat: the firmware plays its wing gesture only while the wings are not tracking the light (so a flap is
+    // never mistaken for a better angle). So pause the tracking for the pat, as the Controller's "Wings limp"
+    // would, and turn it back on once the gesture is over.
+    var resumeWings = null;
     $('#sim-pat').addEventListener('click', function () {
       if (!tw) return;
-      tw.world.touched = true;
-      setTimeout(function () { if (tw) tw.world.touched = false; }, 160);
+      var t = tw.tele, tracking = t && t.wing_state && (t.wing_state[0] !== 'limp' || t.wing_state[1] !== 'limp');
+      if (tracking && !resumeWings) tw.send('wings off', 0);
+      if (tracking || resumeWings) {
+        clearTimeout(resumeWings);
+        resumeWings = setTimeout(function () { resumeWings = null; if (tw) tw.send('wings on', 0); }, 2500);
+      }
+      setTimeout(function () {
+        if (!tw) return;
+        tw.world.touched = true;
+        setTimeout(function () { if (tw) tw.world.touched = false; }, 160);
+      }, tracking ? 120 : 0);
     });
-    $('#sim-lamp').addEventListener('change', function (e) { lamp.on = e.target.checked; applyRoom(); });
-    $('#sim-room').addEventListener('input', function (e) { room = +e.target.value; $('#sim-room-out').textContent = room + ' lx'; applyRoom(); });
-    $('#sim-speed').addEventListener('change', function (e) { speed = +e.target.value; if (tw) tw.speed = speed; });
-    $('#sim-pause').addEventListener('click', function (e) { paused = !paused; e.target.textContent = paused ? 'Run' : 'Pause'; });
-    $('#sim-reset').addEventListener('click', boot);
+    if ($('#sim-lamp')) $('#sim-lamp').addEventListener('change', function (e) { lamp.on = e.target.checked; applyRoom(); });
+    if ($('#sim-room')) $('#sim-room').addEventListener('input', function (e) { room = +e.target.value; $('#sim-room-out').textContent = room + ' lx'; applyRoom(); });
+    if ($('#sim-speed')) $('#sim-speed').addEventListener('change', function (e) { speed = +e.target.value; if (tw) tw.speed = speed; });
+    if ($('#sim-pause')) $('#sim-pause').addEventListener('click', function (e) { paused = !paused; e.target.textContent = paused ? 'Run' : 'Pause'; });
+    if ($('#sim-reset')) $('#sim-reset').addEventListener('click', boot);
 
     // drag the lamp around the satellite
     var W = top.width, H = top.height, cx = W / 2, cy = H / 2 + 4, R = Math.min(W, H) / 2 - 34;
@@ -147,7 +163,7 @@
       // the satellite, rotated to its heading
       tc.save(); tc.translate(cx, cy); tc.rotate(-head * D);
       // wings (orange carriers with cells)
-      var wd = tele && tele.wing_deg ? tele.wing_deg : [0, 0];
+      var wd = tw ? tw.world.wing.deg : [0, 0]; // where the servos actually are (gestures included)
       [[1, wd[0]], [-1, wd[1]]].forEach(function (w) {
         var tilt = Math.cos((w[1] || 0) * D);
         tc.fillStyle = '#FF6A13'; tc.strokeStyle = '#000';
@@ -248,10 +264,11 @@
           if (hist.length > 900) hist.splice(0, hist.length - 900);
         }
       }
-      if (visible) { drawTop(); drawPlot(); drawOled(); readouts(); }
+      if (visible) { if (!top.hidden) drawTop(); if (pc) drawPlot(); drawOled(); }
       requestAnimationFrame(frame);
     }
 
+    window.PatTry = { tw: function () { return tw; }, lamp: lamp, apply: applyRoom };
     boot();
     requestAnimationFrame(frame);
     return { visible: function (v) { visible = v; } };
