@@ -64,8 +64,8 @@
 .hero__star--3 { left: 8%; top: 52%; width: 24px; fill: var(--tongue); animation-delay: -2s; }
 @keyframes twinkle { 50% { transform: scale(.7) rotate(45deg); } }
 
-.hero__foot { display: grid; grid-template-columns: minmax(260px, 1fr) auto auto; gap: 28px; align-items: end; padding: 28px var(--pad) clamp(28px, 3vw, 44px); border-top: var(--rim) solid var(--ink); background: var(--paper); }
-.hero__line { max-width: 44ch; }
+.hero__foot { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end; padding: 28px var(--pad) clamp(28px, 3vw, 44px); border-top: var(--rim) solid var(--ink); background: var(--paper); }
+.hero__line { grid-column: 1 / -1; max-width: 62ch; }
 .hero__team { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
 @media (max-width: 1300px) { .hero__team { flex-wrap: wrap; } }
 .hero__team li { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 999px; border: var(--rim) solid var(--ink); font-size: 15px; line-height: 1.1; }
