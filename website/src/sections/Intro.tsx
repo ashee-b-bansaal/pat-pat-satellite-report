@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { intro, stats } from '../content'
 import { Counter, SectionHead, Text, media } from '../components/ui'
 import Oled from '../components/Oled'
+import ExplodedSat from '../components/ExplodedSat'
 import './Intro.css'
 
 const TILE = ['yolk', 'tongue', 'sky', 'lilac']
@@ -20,18 +21,21 @@ export default function Intro() {
     <section id="intro" className="section frame">
       <div className="panel bg-paper pad-y">
         <div className="wrap">
-          <SectionHead n="01" label="Introduction" title={intro.title} lead={intro.lead} />
+          <SectionHead n="01" title="Project Introduction" kicker="meet the satellite" lead={intro.lead} />
           <div className="intro__grid">
-            <div className="intro__body"><Text>{intro.body}</Text></div>
-            <ul className="intro__stats">
-              {stats.map((s, i) => (
-                <li key={s.label} className={`card bg-${TILE[i]}`} style={{ rotate: `${[-2, 1.5, -1, 2][i]}deg` }}>
-                  <Counter to={s.value} suffix={s.suffix} className="display intro__num" />
-                  <span>{s.label}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="intro__body">
+              {intro.body.map((p) => <Text key={p.slice(0, 24)}>{p}</Text>)}
+            </div>
+            <ExplodedSat className="intro__cad" />
           </div>
+          <ul className="intro__stats">
+            {stats.map((s, i) => (
+              <li key={s.label} className={`card bg-${TILE[i]}`} style={{ rotate: `${[-1.5, 1, -1, 1.5][i]}deg` }}>
+                <Counter to={s.value} suffix={s.suffix} className="display intro__num" />
+                <span>{s.label}</span>
+              </li>
+            ))}
+          </ul>
 
           <figure id="demo" className="player">
             <div className="player__frame">

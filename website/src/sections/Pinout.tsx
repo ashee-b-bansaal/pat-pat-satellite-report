@@ -55,7 +55,7 @@ export default function Pinout() {
       <div className="panel bg-cream pad-y">
         <div className="wrap po">
           <div className="po__copy">
-            <span className="sh__chip"><span className="sh__n">3.3</span>GPIO and interfaces</span>
+            <span className="sh__chip"><span className="sh__n">3.7</span>GPIO assignments and communication interfaces</span>
             <Reveal as="h3" className="display po__title" text={'Every pin\nhas a job'} />
             <Text>The Pico 2 W runs every sensor, actuator and the display: two independent I²C buses, PWM outputs, digital GPIO and analog inputs, all on one common ground. Hover a pin to see its job.</Text>
             <div className="po__legend" role="group" aria-label="Filter pins">
@@ -68,7 +68,7 @@ export default function Pinout() {
             </div>
             <figure className="po__schem card">
               <a href={media('report/electrical_con.png')} target="_blank" rel="noopener"><img src={media('report/electrical_con.png')} alt="Overall electrical schematic of the satellite" loading="lazy" /></a>
-              <figcaption className="mono">Figure 8. Overall electrical schematic (Xinrong). Click to enlarge.</figcaption>
+              <figcaption className="mono">Figure 18. Overall electrical schematic (Xinrong). Click to enlarge.</figcaption>
             </figure>
           </div>
           <div className="po__board" aria-label="Raspberry Pi Pico 2 W pinout with the pins the satellite uses highlighted">

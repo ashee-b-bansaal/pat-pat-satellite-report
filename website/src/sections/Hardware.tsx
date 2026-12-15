@@ -1,6 +1,6 @@
 import Writeup from '../components/Writeup'
 import { parts, workbench } from '../content'
-import { Reveal, Text, media } from '../components/ui'
+import { SectionHead, Text, media } from '../components/ui'
 import Pinout from './Pinout'
 import './Teardown.css'
 import './Hardware.css'
@@ -13,10 +13,7 @@ export default function Hardware() {
         <div className="panel bg-cobalt hw">
           <div className="td__stars" aria-hidden="true" />
           <div className="wrap hw__inner">
-            <header className="hw__head">
-              <span className="sh__chip"><span className="sh__n">03</span>Hardware</span>
-              <Reveal as="h2" className="display td__title" text={'Take it\napart'} />
-            </header>
+            <SectionHead n="03" title="Mechanical and Electrical Design" kicker="take it apart" />
             <img className="td__flatimg hw__bot" src={media('cutouts/satellite_hero.webp')} alt="The assembled Pat Pat Satellite" />
 
             <ol className="td__flatlist">

@@ -61,7 +61,7 @@ export default function PacketLab() {
 
   const push = (lines: Omit<LogLine, 'id'>[]) => setLog((l) => [...l, ...lines.map((x) => ({ ...x, id: ++logId.current }))].slice(-7))
 
-  /* the satellite's side: exactly the checks control.c makes, in order */
+  /* the satellite's side: a simplified subset of control.c's checks (CRC, ownership, freshness) */
   const receive = (b: Uint8Array) => {
     const got = (b[14] << 8) | b[15]
     const want = crc16(b, 14)
@@ -81,7 +81,7 @@ export default function PacketLab() {
       else if (cmd === 'DANCE') m = 'DANCE'
       else if (cmd === 'LEFT') { m = 'NUDGE'; r = -1500 }
       else if (cmd === 'RIGHT') { m = 'NUDGE'; r = 1500 }
-      else if (cmd === 'SET_RATE') { m = v === 0 ? 'IDLE' : 'MANUAL'; r = v }
+      else if (cmd === 'SET_RATE') { m = v === 0 && mode === 'AUTO' ? 'AUTO' : v === 0 ? 'IDLE' : 'MANUAL'; r = v }
       setMode(m); setRate(r)
       window.clearTimeout(moodTimer.current)
       setMood(MOOD_OF[m])
@@ -122,9 +122,9 @@ export default function PacketLab() {
       <div className="panel bg-ink pad-y lab">
         <div className="wrap">
           <header className="lab__head">
-            <span className="sh__chip"><span className="sh__n">4.6</span>Wireless protocol · try it</span>
+            <span className="sh__chip"><span className="sh__n">4.7</span>Wireless communication · try it</span>
             <Reveal as="h3" className="display lab__title" text={'Send it\na packet'} />
-            <p className="lab__lead">These are the real bytes. The page builds each command exactly the way the remote Pico does, with a real CRC-16, and a pretend satellite checks it exactly the way <code className="mono">control.c</code> does. Flip a bit or replay a packet and watch it get refused.</p>
+            <p className="lab__lead">These are the real bytes. The page builds each command exactly the way the remote Pico does, with a real CRC-16, and a pretend satellite runs a simplified version of the CRC, ownership and freshness checks in <code className="mono">control.c</code>. Flip a bit or replay a packet and watch it get refused.</p>
           </header>
 
           <div className="lab__grid">
@@ -178,7 +178,7 @@ export default function PacketLab() {
           <ol className="lab__log mono" aria-live="polite" aria-label="Serial log">
             {log.map((l) => <li key={l.id} className={`is-${l.dir}`}><b>{l.dir === 'tx' ? 'remote ›' : l.dir === 'rx' ? 'sat    ‹' : 'sat    ✕'}</b> {l.text}</li>)}
           </ol>
-          <Text>TODO: What the 1000-packet bench test measured (loss, latency), and why Bluetooth and Wi-Fi sharing one radio mattered.</Text>
+          <Text>Bluetooth and Wi-Fi share the Pico's CYW43 radio. Source comments record about 40% packet loss and spikes to 900 ms during early power-saving and onboard-LED debugging; joining Wi-Fi before controller discovery and reducing the BLE scan duty cycle helped. The final 1,000-packet output, range and post-fix latency were not recorded, so we do not claim a final RF figure.</Text>
         </div>
       </div>
     </section>

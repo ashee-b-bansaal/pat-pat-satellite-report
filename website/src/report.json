@@ -5,6 +5,84 @@
   "soundbite": "An interactive desktop satellite that combines the light-tracking capabilities of a satellite with the personality of a robotic pet."
  },
  "sections": {
+  "meet-top": {
+   "id": "meet-top",
+   "title": "meet-top",
+   "blocks": [
+    {
+     "type": "p",
+     "html": "ECE 4760 &middot; Fall 2026 &middot; Final project"
+    },
+    {
+     "type": "p",
+     "html": "An interactive desktop satellite that combines the light-tracking capabilities of a satellite with the personality of a robotic pet."
+    },
+    {
+     "type": "p",
+     "html": "Meet Pat Pat, a little satellite that lives on your desk. Like a real satellite, it wants to face the sun. Shine a flashlight at it and it turns to look at the light, then tilts its two solar panels to soak it up."
+    },
+    {
+     "type": "p",
+     "html": "Turning is the tricky part. Pat Pat sits on a bearing, so it has nothing to push against, just like a satellite floating in space. Instead it spins a flywheel on its head one way, and its body turns the other way. Real satellites point themselves with the same trick."
+    },
+    {
+     "type": "p",
+     "html": "It also has a face. Its eyes on the little screen follow what it is doing, and if you pat it on the head, it reacts."
+    },
+    {
+     "type": "p",
+     "html": "Ashee B Bansaal (ab3235) &middot; Nina Drummond (nhd28) &middot; Xinrong Zhu (xz875)<br> ECE 4760: Digital Systems Design Using Microcontrollers, Cornell University, Fall 2026"
+    },
+    {
+     "type": "img",
+     "src": "report/nina_meet_photo.jpg",
+     "alt": "The finished Pat Pat satellite on its stand with its eyes on",
+     "caption": ""
+    }
+   ]
+  },
+  "try": {
+   "id": "try",
+   "title": "Try it: the real firmware",
+   "blocks": [
+    {
+     "type": "p",
+     "html": "This is not an animation. Your browser is running <b>the satellite's own flight firmware</b>, the same C that runs on the Pico 2 W (both cores: the 100 Hz pointing loop and the 5 kHz motor loop), compiled to WebAssembly. Instead of real chips it talks to a model of the satellite: the gyro, the two light sensors, the OLED, the solar cells, the servos, the touch pad, and the physics of the body, the N20 wheel and the bearings, with friction fitted to our bench logs. <b>Drag the lamp</b> and pat its head here, and drive it from our real ground station page below: its Dashboard and Controller pages are unchanged, they just talk to the firmware in your browser instead of over USB."
+    },
+    {
+     "type": "p",
+     "html": "Ground station: Dashboard and Controller"
+    },
+    {
+     "type": "p",
+     "html": "SIMULATED. The firmware is real and unchanged (team repo, commit 82b4ab5). The satellite around it is a model: it follows our bench's angle-mode run within 5.3&deg; rms, but its wheel commands do not always match the real ones (Section 5). It was fitted to angle mode, not to Follow the light: after a turn of more than about 30&deg; in Follow the light, the wheel's unloading can spin it round in the model, which the real satellite did not do. Angle mode (the Controller page, or <code>angle 45</code> in its console) behaves like the bench. Wi-Fi and the watchdog are not simulated."
+    }
+   ]
+  },
+  "inside": {
+   "id": "inside",
+   "title": "What is inside",
+   "blocks": [
+    {
+     "type": "img",
+     "src": "report/nina_exploded.png",
+     "alt": "Exploded view of the satellite",
+     "caption": "The parts of the satellite, pulled apart."
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      "<b>Brain:</b> Raspberry Pi Pico 2 W. Core 1 runs the wheel motor at 5 kHz; core 0 runs pointing, the wings, the face and the Bluetooth link at 100 Hz.",
+      "<b>Turning:</b> an N20 gear motor spins a 3D-printed flywheel with bolts at its rim for extra inertia.",
+      "<b>Seeing:</b> two BH1750 light sensors 45&deg; either side of the nose, an MPU-6050 gyro for the turn rate.",
+      "<b>Wings:</b> two MG90S servos tilt solar cells towards the light by climbing to the highest voltage.",
+      "<b>Face and touch:</b> an SSD1306 OLED and a TTP223 touch pad on the head.",
+      "<b>Power:</b> a 2S LiPo and a 5 V regulator."
+     ]
+    }
+   ]
+  },
   "intro": {
    "id": "intro",
    "title": "Project Introduction",
@@ -39,9 +117,52 @@
      "text": "2.1 Design rationale"
     },
     {
-     "type": "todo",
-     "text": "Why we designed the satellite and chose its functionalities.",
-     "items": []
+     "type": "p",
+     "html": "Pat Pat is a desk pet built like a satellite. When you shine a flashlight at it, it turns its body to face the light, tilts its two solar panels toward it, and reacts on its OLED face. Underneath the personality, it points itself the same way a real satellite does, so we started by looking at how real satellites handle these jobs."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "1U CubeSats"
+    },
+    {
+     "type": "p",
+     "html": "The CubeSat standard was developed at Cal Poly and Stanford in 1999 and defines small satellites built from 10 cm cubic units. A 1U CubeSat is a single unit with a mass of at most 2 kg [<a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/#ref-cds\" target=\"_blank\" rel=\"noopener\">3</a>]. The standard lets university teams build satellites cheaply and launch them as secondary payloads, which is why we based Pat Pat's body on one."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Sun sensing and sun hold"
+    },
+    {
+     "type": "p",
+     "html": "A satellite's solar panels are its only steady power source, so it always needs to know where the sun is. Sun sensors, usually photodiodes on several faces, compare light levels to estimate the sun's direction. The more squarely the panels face the sun, the more power they make. Finding the sun is the first thing a satellite does after it separates from the rocket. In sun hold, the satellite stops tumbling, points its panels at the sun and keeps them there while doing very little else, so that its battery charges. Sun hold is also the fallback when something goes wrong, since it keeps the satellite powered while the operators work out the problem."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Reaction wheels"
+    },
+    {
+     "type": "p",
+     "html": "In orbit a satellite has nothing to push against, so it turns using reaction wheels, which are motor-driven flywheels inside its body. Spinning a wheel one way turns the satellite the other way, because of conservation of angular momentum: with no outside torque, the total spin of the wheel and the body stays the same. One wheel can only turn the satellite about one axis, so satellites usually carry three wheels (roll, pitch and yaw), and many add a fourth wheel mounted at an angle as a spare. Small outside torques slowly build up speed in the wheels, so satellites also carry magnetorquers, coils that push against Earth's magnetic field, to slow the wheels back down."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "How Pat Pat shows these concepts"
+    },
+    {
+     "type": "p",
+     "html": "Pat Pat's body is styled on a 1U CubeSat frame, scaled up to 120 mm, and sits on a vertical axle with one reaction wheel on top. This means it can only turn left and right, about one axis."
+    },
+    {
+     "type": "p",
+     "html": "A flashlight stands in for the sun, and two light sensors on the front act as the sun sensors. Our \"Follow the light\" mode is Pat Pat's version of sun hold: the satellite turns until the light is straight ahead and holds it there, while the two servo-driven solar panels tilt to collect the most light. Because the wheel is on top, anyone watching can see it spin one way while the body turns the other. Bearing friction takes the place of the magnetorquers: when the wheel gets close to its speed limit, the firmware slows it down while friction holds the body still."
+    },
+    {
+     "type": "p",
+     "html": "We chose this project because sun pointing and reaction-wheel control happen out of sight in orbit and are hard to picture. Pat Pat puts both on a desk, where a flashlight is enough to see them work. Our controller follows the approach in standard attitude-control texts [<a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/#ref-wertz\" target=\"_blank\" rel=\"noopener\">4</a>, <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/#ref-sidi\" target=\"_blank\" rel=\"noopener\">5</a>], and the solar-panel tracker is a hill-climbing method similar to the perturb-and-observe trackers surveyed by Esram and Chapman [<a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/#ref-esram\" target=\"_blank\" rel=\"noopener\">6</a>]."
     },
     {
      "type": "h",
@@ -49,19 +170,17 @@
      "text": "2.2 Physics and mathematical model"
     },
     {
-     "type": "todo",
-     "text": "Rotational dynamics, reaction wheel, PID control, light tracking and the equations behind them.",
-     "items": []
-    },
-    {
      "type": "h",
      "id": "",
      "text": "Rotational dynamics and the reaction wheel"
     },
     {
-     "type": "todo",
-     "text": "Equation: conservation of angular momentum, I<sub>body</sub>&omega;<sub>body</sub> + I<sub>wheel</sub>&omega;<sub>wheel</sub> = const",
-     "items": []
+     "type": "p",
+     "html": "With no outside torque about the axle, the total angular momentum of the body and the wheel stays constant:"
+    },
+    {
+     "type": "p",
+     "html": "Here I<sub>b</sub> and I<sub>w</sub> are the moments of inertia of the body and the wheel, and &omega;<sub>b</sub> and &omega;<sub>w</sub> are their angular velocities. We measured the ratio by stepping the wheel and watching the gyro: I<sub>w</sub>&nbsp;/&nbsp;I<sub>b</sub>&nbsp;&asymp;&nbsp;0.035. So a 100 rad/s change in wheel speed should turn the body at about 3.5 rad/s, before bearing friction takes some of that away. The pointing controller uses Equation 1 the other way round, to turn the body acceleration it wants into a wheel-speed command."
     },
     {
      "type": "h",
@@ -69,9 +188,16 @@
      "text": "Control law"
     },
     {
-     "type": "todo",
-     "text": "Equation: PID / controller used",
-     "items": []
+     "type": "p",
+     "html": "The controller is a cascade of two loops that runs at 100 Hz. The outer loop turns the angle error &theta;<sub>err</sub> into a body-rate command, and the inner loop is a PI controller on body rate whose output is a torque. That torque is then turned into a change in wheel speed using Equation 1:"
+    },
+    {
+     "type": "eq",
+     "html": "&omega;<sub>cmd</sub> = clamp(K<sub>&theta;</sub>&nbsp;&theta;<sub>err</sub>, &plusmn;&omega;<sub>max</sub>)<br> &tau; = I<sub>b</sub>&nbsp;[&nbsp;K<sub>p</sub>(&omega;<sub>cmd</sub> &minus; &omega;<sub>b</sub>) + &int;K<sub>i</sub>(&omega;<sub>cmd</sub> &minus; &omega;<sub>b</sub>)&nbsp;dt&nbsp;]<br> &omega;<sub>w</sub> &larr; &omega;<sub>w</sub> &minus; (&tau; / I<sub>w</sub>)&nbsp;&Delta;t"
+    },
+    {
+     "type": "p",
+     "html": "We tuned the gains on the real satellite (Section 5.1). The final values are K<sub>&theta;</sub>&nbsp;=&nbsp;1.0&nbsp;s<sup>&minus;1</sup>, K<sub>p</sub>&nbsp;=&nbsp;20&nbsp;s<sup>&minus;1</sup>, K<sub>i</sub>&nbsp;=&nbsp;2&nbsp;s<sup>&minus;2</sup> and &omega;<sub>max</sub>&nbsp;=&nbsp;0.3&nbsp;rad/s (about 17&deg;/s). The integral term is limited to 8&nbsp;rad/s<sup>2</sup> so that it cannot wind up while the body is stuck. On top of this loop sits the kick controller, which deals with bearing friction and is described in Section 2.4."
     },
     {
      "type": "h",
@@ -79,9 +205,12 @@
      "text": "Light tracking"
     },
     {
-     "type": "todo",
-     "text": "Equation: sun-angle estimate from the light sensors",
-     "items": []
+     "type": "p",
+     "html": "Two BH1750 lux sensors face forward, each angled 45&deg; outward. With L and R as the left and right readings after subtracting the room light, the normalized difference r depends only on the light's angle &theta;, not on how far away or how bright the light is:"
+    },
+    {
+     "type": "p",
+     "html": "We did not try to model f. Instead we measured it on the satellite by sweeping a flashlight around it and storing a 41-point lookup table; the firmware interpolates in that table to get the angle (Section 5.2)."
     },
     {
      "type": "h",
@@ -89,14 +218,27 @@
      "text": "2.3 System architecture"
     },
     {
-     "type": "todo",
-     "text": "Overall block diagram showing the hardware and software subsystems.",
-     "items": []
+     "type": "p",
+     "html": "Figure 3 shows the hardware. The Raspberry Pi Pico 2 W talks to the gyro and the OLED on one I&sup2;C bus and to the two light sensors on a second bus. It drives the wheel motor through a DRV8833 H-bridge, sets the panel servos with PWM, and reads the panel voltages on two ADC inputs (pin details are in Section 3.7)."
     },
     {
-     "type": "slot",
-     "text": "System block diagram (images/block_diagram.png)",
-     "caption": "Figure 3. System block diagram."
+     "type": "img",
+     "src": "report/nina_block_diagram.png",
+     "alt": "Block diagram of the Pico 2 W, sensors, motor driver, servos and solar panels",
+     "caption": "Figure 3. Block diagram. Red: power; blue: I&sup2;C0 (core 0); green: I&sup2;C1 (core 1); purple: PWM and motor-driver lines; orange: solar-panel inputs."
+    },
+    {
+     "type": "p",
+     "html": "The firmware uses both RP2350 cores, and a ground station runs on a laptop:"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      "Core 0 runs protothreads for the 100 Hz pointing loop, the solar-panel tracker, the face and touch sensor, the wireless link and 10 Hz telemetry.",
+      "Core 1 drives the wheel motor at 5 kHz and reads the two light sensors. We put the light sensors on this core so that their slow I&sup2;C transactions could never delay the motor loop.",
+      "The ground station is a Python server with a browser interface. It talks to the satellite over Bluetooth or Wi-Fi (Section 2.7)."
+     ]
     },
     {
      "type": "h",
@@ -104,9 +246,50 @@
      "text": "2.4 System logic"
     },
     {
-     "type": "todo",
-     "text": "Operating modes and how the subsystems interact.",
-     "items": []
+     "type": "p",
+     "html": "The satellite has four operating modes, which are chosen from the ground station:"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      "<strong>Follow the light:</strong> the body turns toward a flashlight and follows it, and then the solar panels sweep and track.",
+      "<strong>Angle mode:</strong> the body turns to a commanded heading relative to a zeroed reference, using only the reaction wheel.",
+      "<strong>Manual turn:</strong> the ground station's Controller page commands body rates from 1 to 30&deg;/s (Section 5.4).",
+      "<strong>Stop:</strong> turns the motor off and lets the wheel coast."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "In Follow the light, the pointing loop is a four-state machine (Figure 4). In <em>search</em> the body turns slowly until light is detected. In <em>turn</em> it steers toward the light. Once the light is within 3&deg; it goes to <em>locked</em> and stops correcting, and it only starts correcting again if the error grows past 6&deg;. We used two thresholds so that sensor noise would not make it switch back and forth. In <em>unload</em> it slows the wheel back toward rest. If the light leaves the sensors' view, the satellite keeps following its last estimate for 0.8 s before going back to search."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_state_machine.png",
+     "alt": "Pointing state machine: search, turn, locked and unload",
+     "caption": "Figure 4. Pointing state machine with the thresholds used in the final firmware."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "The kick controller"
+    },
+    {
+     "type": "p",
+     "html": "The hardest part of the control problem turned out to be friction in the bearings. A slow push from the wheel does nothing until the body breaks free, and then the body jumps (Section 5.1). We handled this with a \"kick\" on top of the rate loop:"
+    },
+    {
+     "type": "list",
+     "ordered": true,
+     "items": [
+      "If the body has been still for 0.15 s, a turn is wanted, and the wheel is near rest, the wheel speed is stepped by 700 rpm in the direction that turns the body the right way.",
+      "The controller then waits up to 0.4 s. As soon as the body is moving faster than 9&deg;/s, the normal rate loop takes over and starts braking. We added this after a bench run where waiting the full time let the body reach 178&deg;/s and overshoot by 75&deg;.",
+      "If the wheel sits near its speed limit for 1 s, or the body stays stuck for 1.5 s with the wheel away from rest, the controller unloads the wheel back toward rest and tries again."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "The stillness checks use a gyro reading smoothed over 0.25 s, because at high wheel speeds vibration added 5 to 11&deg;/s of noise to the gyro. The rate loop itself still uses the raw gyro so that it reacts quickly."
     },
     {
      "type": "table",
@@ -137,88 +320,88 @@
       [
        {
         "h": false,
-        "html": "[e.g. AUTO]",
+        "html": "Follow the light",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Follow the light is switched on from the ground station. It is refused if the gyro or a front light sensor is not answering.",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Searches for the light, turns to face it and holds it (Figure 4). The solar panels sweep and then track the light.",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Stop is pressed or another mode is chosen, or the gyro or a light sensor stops answering for 0.2 s.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "[e.g. MANUAL]",
+        "html": "Angle mode",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "The ground station sends a heading from &minus;180 to 180&deg;. It is refused if the gyro is not answering.",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Turns the body to that heading, measured from a zeroed reference, and holds it there with the reaction wheel.",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Stop is pressed or another mode is chosen, or the gyro stops answering for 0.2 s.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "[e.g. DANCE]",
+        "html": "Manual turn",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Controller mode is switched on in the ground station's Controller page and a turn button is held.",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Turns the body at the rate set on the page. The page repeats the command twice a second. While nothing is held, the body holds still.",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Controller mode is switched off or Stop is pressed. If the commands stop coming for 1.5 s, the body holds still, and once the wheel has slowed down the motor turns off.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "[e.g. STOP]",
+        "html": "Stop",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Stop is pressed, or the motor driver reports a fault.",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Turns the motor off and lets the wheel coast. The solar panels stay where they are.",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Any other mode is chosen.",
         "span": 1
        }
       ]
@@ -231,9 +414,8 @@
      "text": "2.5 Design trade-offs"
     },
     {
-     "type": "todo",
-     "text": "Hardware and software choices, alternative approaches and constraints.",
-     "items": []
+     "type": "p",
+     "html": "We kept the hardware cheap and simple, and made up for it in software:"
     },
     {
      "type": "table",
@@ -247,44 +429,102 @@
        },
        {
         "h": true,
-        "html": "Options considered",
+        "html": "Hardware choice",
         "span": 1
        },
        {
         "h": true,
-        "html": "Chosen",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Why",
+        "html": "How the software makes up for it",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "",
+        "html": "Wheel speed",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "N20 gear motor without an encoder",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Speed is estimated from the drive voltage (720 rpm at 6 V, 0.2 s time constant)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Bearing friction",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Sealed 608 bearings",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "A 700 rpm wheel step frees the stuck body, followed by braking (kick controller, Section 2.4)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Light direction",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Two lux sensors instead of a sun-sensor IC",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "A measured calibration table and an alpha-beta tracking filter",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Panel angle",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "MG90S hobby servos without position feedback",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Open-loop positioning, since the tracker only needs relative changes in output",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Panel voltage",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Cells wired directly to the Pico ADC",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "32-sample averaging and a 5 mV dead band",
         "span": 1
        }
       ]
      ],
-     "empty": true
+     "empty": false
     },
     {
      "type": "h",
@@ -292,9 +532,208 @@
      "text": "2.6 Existing technologies"
     },
     {
-     "type": "todo",
-     "text": "Related designs, patents, copyrights and trademarks.",
-     "items": []
+     "type": "p",
+     "html": "Reaction-wheel attitude control, differential sun sensing and hill-climbing maximum power point tracking are long-established, published techniques, and we are not aware of any patent that covers our design. The firmware uses the Pico SDK (BSD-3-Clause), lwIP, BTstack and the course protothreads header under their licenses."
+    },
+    {
+     "type": "h",
+     "id": "ui",
+     "text": "2.7 User interface and ground station"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Face"
+    },
+    {
+     "type": "p",
+     "html": "The OLED shows an animated face. When nobody is touching the satellite, the face follows what the satellite is doing, so people watching can tell what it is doing without looking at a laptop (Section 5.6):"
+    },
+    {
+     "type": "table",
+     "caption": "Table 3. Face expressions",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Satellite state",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Expression",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Idle",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Eyes glance around at random and blink",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Following the light",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Eyes scan faster, then look toward the light once it is found",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Turning",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Eyes look in the direction of the turn",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Locked on the light",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Happy squint",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Dark, or idle with no ground station connected",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Sleepy, drooping eyes",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Motor fault",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Confused, with a question mark",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Tired from pats or wheel use",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Half-closed eyes",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Patted",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "A random happy, confused or tired reaction; annoyed after 5 quick pats",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "p",
+     "html": "The face is two rounded-rectangle eyes, redrawn about 33 times a second into a 1024-byte frame buffer laid out like the SSD1306's own memory: eight horizontal pages of 128 columns, where each byte is a vertical strip of eight pixels (Figure 5). Sending a whole frame at once would hold up the 100 Hz control loop for more than 20 ms, so the main loop sends one page per tick instead, a page address followed by 128 bytes of pixels. A full frame goes out every 80 ms, about 12 frames per second. The face code never touches the I&sup2;C bus itself. The eyes blink every 1.8 to 3.2 s, glance around when idle, and stay in rows 16 to 63, the blue part of the two-colour OLED."
+    },
+    {
+     "type": "img",
+     "src": "report/oled_faces.png",
+     "alt": "The face in each state",
+     "caption": "Figure 5. The face in each state, drawn by running the firmware's face.c on a laptop and saving the frame buffer. Top two rows: the states it shows on its own. Bottom row: the reactions to a pat."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Touch and gestures"
+    },
+    {
+     "type": "p",
+     "html": "The TTP223 capacitive touch sensor is glued behind the front mount and senses a finger through the plastic, so there is no button on the outside. Its output goes high while it is touched and is read on GP9, which has a pull-down. face.c reads the pin about 33 times a second and only accepts a change once it has lasted 30 ms, which filters out noise and bounce. Each rising edge after that is one pat. A pat shows a random new expression (happy, confused or tired) for 1.4 s; pats less than 1 s apart keep the current one on screen longer, and five pats in a row, each within 1.2 s of the last, make the satellite annoyed for 2.2 s. Each new expression also flaps both solar panels up 30&deg; and back over 700 ms, and during a turn the panels lean toward the direction of rotation. These gestures pause while the panels are tracking light, so they never disturb the tracker."
+    },
+    {
+     "type": "p",
+     "html": "This build has no battery reading, so a \"tiredness\" level from 0 to 100% stands in for a low battery. Each pat adds 5% and each second the wheel runs adds 1%. After 5 s with no pats and the wheel off, it falls by 2% per second. The tired face comes on at 80% and goes off at 40%."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Ground station"
+    },
+    {
+     "type": "p",
+     "html": "The ground station is a browser page served by a small Python program on the laptop. It connects to the satellite over Bluetooth or Wi-Fi and has five pages:"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      "<strong>Dashboard:</strong> a top view of the satellite with the light's direction, and live plots of heading, wheel speed, gyro rate, acceleration, panel angles and touch (Figure 6).",
+      "<strong>Controller:</strong> turn the body by hand, go to a heading, Follow the light, solar panels on or off, and Stop (Figure 7, and Section 5.4).",
+      "<strong>Health:</strong> one status card per component, which turns red and states the reason when a check fails (Figure 8).",
+      "<strong>Calibration:</strong> the light-angle sweep, gyro scale, servo centers and the solar-panel room and flashlight readings (Figure 9).",
+      "<strong>Tests:</strong> runs the on-board self-tests."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "On the Controller page, the user switches controller mode on, then picks left, hold still or right and a speed from 1 to 30&deg;/s with buttons or the arrow keys. The page sends <code>turn &lt;deg/s&gt;</code>, and the satellite uses it as the body-rate target for the same rate loop and kick controller as the other modes. \"Hold still\" sends zero, so the controller actively holds the body in place. The page repeats the command twice a second; if the satellite hears nothing for 1.5 s, because the page was closed or the link dropped, it holds still, unloads the wheel and turns the motor off. The STOP button (or Esc) cuts the motor at once. \"Go to an angle\" is angle mode: \"Zero here\" sets 0&deg;, and the user types a heading or drags a dot round a dial."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_gs_dashboard.png",
+     "alt": "Ground station dashboard",
+     "caption": "Figure 6. Dashboard during Follow the light, showing the telemetry from the bench run in Figure 27 played back into the ground station."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_gs_controller.png",
+     "alt": "Ground station controller page",
+     "caption": "Figure 7. Controller page, playing back a later minute of the same bench session as Figure 27. Orange: estimated light direction; black: gyro heading. In this minute the body followed the flashlight between about &minus;100&deg; and +90&deg;, a few degrees behind it."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_gs_health.png",
+     "alt": "Ground station health page",
+     "caption": "Figure 8. Health page, live over Bluetooth with the satellite at rest. The gyro card is yellow because the gyro had not been calibrated since power-on."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_gs_calibration.png",
+     "alt": "Ground station light calibration page",
+     "caption": "Figure 9. Light calibration: the 33 saved flashlight readings (red) and each sensor's modeled field of view (shaded)."
     }
    ]
   },
@@ -308,9 +747,89 @@
      "text": "3.1 Rotating base and motor assembly"
     },
     {
-     "type": "todo",
-     "text": "Bearing and base, reaction wheel, motor and driver, position sensor.",
-     "items": []
+     "type": "p",
+     "html": "The body turns on two 608-2RS bearings that sit in a cartridge in the bottom of the frame, around a fixed 8 mm printed axle. The axle stands in a printed base (Figure 10). Friction in these sealed bearings turned out to be significant, and overcoming it was the main problem the controller had to solve (Section 2.4)."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_section.png",
+     "alt": "Section through the rotation axis",
+     "caption": "Figure 10. Section through the rotation axis, showing the bearings, the two drawers and the N20 motor in the top of the frame."
+    },
+    {
+     "type": "p",
+     "html": "The reaction wheel sits on top of the body:"
+    },
+    {
+     "type": "table",
+     "caption": "Table 4. Reaction wheel parts",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Part",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Design",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Motor",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "GA12-N20 gear motor, 720 rpm rated at 6 V, run at up to 7 V (820 rpm), driven open loop by the DRV8833",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Motor mount",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Cylindrical pocket in the top of the frame with a 1.6 mm sleeve; the gearbox rests on the deck and is fixed with hot glue",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Hub",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Printed hub on the 3 mm D-shaft, fixed to the wheel with four M2 &times; 8 screws and to the shaft with an M2 set screw",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Flywheel",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "111 mm printed wheel weighted with 16 M5 screws and nuts at the rim and three M10 bolts on tabs between the spokes",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "p",
+     "html": "We put the bolts at the rim because mass there adds the most to the wheel's moment of inertia, which means a bigger reaction for the same change in wheel speed."
     },
     {
      "type": "h",
@@ -318,14 +837,77 @@
      "text": "3.2 Satellite body and 3D-printed CAD design"
     },
     {
-     "type": "slot",
-     "text": "CAD render",
-     "caption": "Figure 4. CAD render of the body."
+     "type": "p",
+     "html": "The body is a 120 mm square 3D-printed frame that rotates freely on the fixed axle (Figures 11 to 13). The reaction wheel is mounted on top, the electronics sit in two slide-out drawers, and a servo-driven solar panel sticks out from each side. We designed every printed part in CAD and printed them in PLA."
     },
     {
-     "type": "slot",
-     "text": "Photo of printed body",
-     "caption": "Figure 5. Printed and assembled body."
+     "type": "img",
+     "src": "report/nina_cad_render.png",
+     "alt": "CAD rendering of the satellite",
+     "caption": "Figure 11. Rendering of the satellite from the front right."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_exploded.png",
+     "alt": "Exploded view with parts list",
+     "caption": "Figure 12. Exploded view from the back left with the parts list. Fasteners and wiring are hidden."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Frame and covers"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      "The frame follows the shape of an EnduroSat 1U CubeSat structure, scaled up to 120 mm. It is printed as four parts (bottom, top and two sides) that are joined with M3 screws.",
+      "The outer covers are 3 mm flush inlays, each held by countersunk M3 screws into captive nuts, so any cover can be taken off to get at the wiring.",
+      "The front cover has a window for the OLED and a hole for the power switch. Both parts are held by a separate front mount behind the cover."
+     ]
+    },
+    {
+     "type": "img",
+     "src": "report/nina_dimensions.png",
+     "alt": "Overall dimensions",
+     "caption": "Figure 13. Overall dimensions in mm. The body is 120 mm square and 94 mm tall, 61 mm above the base. With the solar panels extended the satellite is 281.4 mm wide, and the flywheel sweeps a 166 mm circle."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Electronics and power drawers"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      "Electronics drawer: an Adafruit Perma-Proto half-size board with sockets for the Pico 2 W, DRV8833 and MPU-6050, held in a printed cradle.",
+      "Power drawer: the 2S 2200 mAh LiPo with its XT60 connector, the Pololu S13V30F5 5 V regulator and the power wiring."
+     ]
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Sensors, face and controls"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      "Each BH1750 is screwed to a 45&deg; chamfer on a front leg of the frame.",
+      "The MPU-6050 lies flat on the electronics board, so its z-axis gyro measures yaw.",
+      "The front mount holds the OLED and the MTS-101 power switch. The TTP223 touch sensor is glued behind it and detects a tap through the plastic."
+     ]
+    },
+    {
+     "type": "p",
+     "html": "Figure 14 compares the built satellite with the CAD model."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_photo_vs_cad.png",
+     "alt": "Built satellite next to the CAD model",
+     "caption": "Figure 14. The built satellite (left) and the CAD model (right) from the same direction, both with the front cover removed. Wiring is not modeled."
     },
     {
      "type": "h",
@@ -333,8 +915,23 @@
      "text": "3.3 Solar panels and servo mechanisms"
     },
     {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      "Each side of the frame carries an MG90S servo, and only the servo horn passes through the side cover.",
+      "Each solar panel holds two Sanyo AM-5412 amorphous-silicon cells (50 &times; 33 mm) glued into pockets. The servo horn is glued and screwed into the root of the panel, and each panel tilts &plusmn;85&deg;, short of the servo's end stops.",
+      "Each panel's cells are wired straight to a Pico ADC pin, so the firmware reads the cell voltage directly (Section 3.7)."
+     ]
+    },
+    {
+     "type": "img",
+     "src": "report/nina_wings_tilt.jpg",
+     "alt": "The satellite with both panels level, and with one panel tilted toward the camera",
+     "caption": "Figure 15. Left: both panels level. Right: one panel tilted by its servo."
+    },
+    {
      "type": "todo",
-     "text": "Solar panel wings, servos, how panel output is measured.",
+     "text": "The components table in Section 3.6 lists the cells as KEJNYT polycrystalline panels; this section says Sanyo AM-5412. Check which cells are on the satellite and make both match.",
      "items": []
     },
     {
@@ -350,12 +947,12 @@
     {
      "type": "slot",
      "text": "Controller CAD render",
-     "caption": "Figure 6. Controller enclosure CAD."
+     "caption": "Figure 16. Controller enclosure CAD."
     },
     {
      "type": "slot",
      "text": "Controller photo",
-     "caption": "Figure 7. Built controller."
+     "caption": "Figure 17. Built controller."
     },
     {
      "type": "h",
@@ -366,7 +963,7 @@
      "type": "img",
      "src": "report/electrical_con.png",
      "alt": "Raspberry Pi Pico 2 W connections to the power supply, sensors, OLED, motor driver, servos and solar panels",
-     "caption": "Figure 8. Overall electrical schematic."
+     "caption": "Figure 18. Overall electrical schematic."
     },
     {
      "type": "h",
@@ -375,7 +972,7 @@
     },
     {
      "type": "table",
-     "caption": "Table 3. Electrical Components and Their Functionalities",
+     "caption": "Table 5. Electrical Components and Their Functionalities",
      "rows": [
       [
        {
@@ -636,7 +1233,7 @@
     },
     {
      "type": "table",
-     "caption": "Table 4. Satellite GPIO and power connections",
+     "caption": "Table 6. Satellite GPIO and power connections",
      "rows": [
       [
        {
@@ -2232,6 +2829,51 @@
    "title": "Testing and Results",
    "blocks": [
     {
+     "type": "p",
+     "html": "In angle mode the satellite turned to every target in a six-step sequence and finished within 4.3&deg; of each one (rms 3.3&deg; to 3.6&deg; over our two best runs), settling in 5 to 10 s. In Follow the light it kept a hand-held flashlight within &plusmn;10&deg; of its front 59% of the time while the light moved across 205&deg;. Everything below was measured on the real hardware unless it says host test."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "How we tested"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      "<strong>Simulated satellite:</strong> before and alongside the hardware, we ran the firmware against a simulated satellite on a laptop (described below).",
+      "<strong>On-board self-test:</strong> checks each component and reports PASS, FAIL or LOOK. LOOK marks a check that needs a person to watch, such as the OLED test pattern.",
+      "<strong>Bench runs:</strong> done over Bluetooth with the satellite untethered. A tuning script set the gains, ran a step sequence, scored it and logged each run."
+     ]
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "The simulated satellite"
+    },
+    {
+     "type": "p",
+     "html": "A simulated satellite is a program that stands in for the hardware: it computes how the body, the wheel and the light would move, and feeds the firmware the sensor readings it would see, so the control code can be tested on a laptop before it touches the real satellite. Claude Code wrote both of the simulations we used (Section 8). We decided what they had to model, supplied the bench logs, and checked them against the hardware."
+    },
+    {
+     "type": "p",
+     "html": "<strong>Host tests.</strong> The first simulation is a set of host tests in C. Its physics is a rigid body on a bearing with Coulomb friction and stiction, turned by a reaction wheel on a motor with back-EMF and a current limit, stepped every 0.5 ms. Two light sensors see a lamp by the cosine of their angle (45&deg; either side of the front), plus room light and noise, and the gyro reading is rounded and has a small bias. The firmware's own pointing, angle-mode and solar-panel code runs unchanged in this loop, at its real rates. Each of 15 scenarios is run with 5 random seeds, varying the bearing friction, the body's inertia, the motor's resistance and the light. Re-running it for this report gave 4909 checks with 93 failures: 80 turns that took longer than their settling-time limit, 11 that ended further off than their limit, one moving-light case with sealed bearings, and one check that the light tracker stops in the dark. The model was written for the original brushless motor and the first wheel, so it found logic bugs before we had hardware but cannot predict how the N20 build behaves."
+    },
+    {
+     "type": "p",
+     "html": "<strong>Digital twin.</strong> The second simulation runs the real panel v1 firmware itself. The firmware's C is compiled to WebAssembly against a small stand-in for the Pico SDK, so the same code that runs on the Pico runs in a browser or in Node. Time only moves when the firmware waits or touches hardware, core 1's motor loop is interleaved with core 0's loop at its real period, and every I&sup2;C, ADC and GPIO access is answered by a model of the satellite: the MPU-6050, the two BH1750 light sensors, the SSD1306 screen, the solar cells, servos and touch pad. The physics models the N20 through the DRV8833, the gearbox and the bearings with stiction, and its constants were fitted to our bench telemetry (about 200 s of open-loop wheel steps and the angle-mode tuning run). Wi-Fi and the watchdog are not modelled."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_sim_vs_bench.png",
+     "alt": "Simulated satellite against the bench",
+     "caption": "Figure 22. The bench's best six-step angle-mode run and the digital twin running the same firmware build with the same commands. Top: heading. Bottom: the wheel speed each one commanded."
+    },
+    {
+     "type": "p",
+     "html": "Re-running the twin for this report, its 10 unit tests pass, and replaying the angle-mode run gives a heading within 5.3&deg; rms of the bench (Figure 22). The heading follows the bench closely, including the small wobble while it holds each target. The wheel command does not: on the &minus;20&deg; and &minus;45&deg; steps the twin spins the wheel the other way to the real satellite. So the twin reaches the same heading by a different route, which shows the friction model is still not right in detail, and we would not trust it for wheel speeds or for tuning without checking on the hardware."
+    },
+    {
      "type": "note",
      "html": "<strong>Evidence scope:</strong> Results below distinguish physical bench observations and supplied demo footage, code configuration, and host-side testing. We do not report unrecorded physical latency, angular accuracy or settling time as measured results. The 33- and 4,055-check suites were re-run on a Linux host on December 11 from the repository snapshot, not on the microcontrollers."
     },
@@ -2419,7 +3061,183 @@
     {
      "type": "h",
      "id": "res-motion",
-     "text": "5.1 Motion control: bench bring-up and encoder failure"
+     "text": "5.1 Motion control"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Gyro calibration"
+    },
+    {
+     "type": "p",
+     "html": "We turned the satellite by hand twice through a full turn against a marker. The gyro read 335.3&deg; and 333.6&deg;, so it was reading 7% low. After we applied the correction, a check turn read 367&deg;, which is within 2%."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Bearing stiction"
+    },
+    {
+     "type": "p",
+     "html": "Before tuning, we stepped the wheel from rest to different speeds and measured how far the body moved. The usable window was narrow: 600 rpm did not move the body at all, 700 rpm moved it 1&deg; to 4&deg;, and 800 rpm turned it about 175&deg; (Figure 23). This is why the controller kicks with 700 rpm and then brakes as soon as the body moves."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_stiction.png",
+     "alt": "Body angle after wheel steps",
+     "caption": "Figure 23. Body angle after wheel steps from rest, 400 to 800 rpm."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Angle-mode accuracy"
+    },
+    {
+     "type": "p",
+     "html": "Each tuning run was the sequence +20&deg;, &minus;20&deg;, +45&deg;, &minus;45&deg;, +90&deg;, 0&deg;. We scored each run as the rms of the final errors plus 10 for every step that ended more than 5&deg; off target or tripped the safety stop, so lower is better. Table 11 lists the runs in the order we did them; ! marks a safety stop."
+    },
+    {
+     "type": "table",
+     "caption": "Table 11. Angle-mode tuning runs",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Change tried",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Final errors (&deg;)",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Score",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "New firmware defaults",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "+67.6!",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "109",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Debounced kick and unload",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "+3.1 +5.4 +3.4 +5.6 +1.3 +3.4",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "24.0",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Narrower lock band (2&deg;/4&deg;)",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&minus;70.2!",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "109",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Braking during the kick",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "+4.9 +3.9 &minus;3.0 +7.5 +90.5 +10.5",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "67.4",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Smoothed gyro; unload at wheel saturation",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "+4.3 +4.0 +3.8 +2.7 +3.5 +3.1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "3.61",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Repeat of the previous run",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "+3.4 +3.6 +2.7 +4.2 +3.6 +1.5",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "3.28",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "img",
+     "src": "report/nina_tuning_runs.png",
+     "alt": "Final error of every step in each tuning run",
+     "caption": "Figure 24. Final error of every step in each tuning run."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_angle_steps.png",
+     "alt": "Best angle-mode run",
+     "caption": "Figure 25. Best run. The body approaches each target at a steady rate and stops a few degrees short. Once it is within 3&deg; it locks, and it stays locked unless it drifts past 6&deg;, which is why final errors of up to 4.3&deg; remain. The wheel reaches &minus;803 rpm on the +90&deg; step, close to its 820 rpm limit."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: motion control: bench bring-up and encoder failure"
     },
     {
      "type": "p",
@@ -2562,7 +3380,134 @@
     {
      "type": "h",
      "id": "res-tracking",
-     "text": "5.2 Light tracking and model validation"
+     "text": "5.2 Light tracking"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Light-angle calibration"
+    },
+    {
+     "type": "p",
+     "html": "We swept a flashlight around the satellite and recorded 33 angles from &minus;85&deg; to +90&deg;. The fitted model reproduces them within 1.9&deg; rms (Figure 26). Both sensors see the light only between about &minus;25&deg; and +50&deg;. Outside that band one sensor reads zero, r saturates at &plusmn;1, and the satellite only knows which side the light is on. In that case it turns toward the brighter side until both sensors see the light again."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_light_calibration.png",
+     "alt": "Flashlight calibration sweep",
+     "caption": "Figure 26. Flashlight calibration sweep (33 angles). Top: lux on each sensor. Bottom: measured r and the 41-point lookup table. Shaded: the band where both sensors see the light."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Following a moving light"
+    },
+    {
+     "type": "p",
+     "html": "We put the satellite in Follow the light and carried a flashlight around it by hand. Over the first 98 s the body turned through 205&deg; (&minus;140&deg; to +65&deg;), and the light stayed within &plusmn;10&deg; of the front 59% of the time, with an 11&deg; rms error. The flat parts of the middle plot near +19&deg; and &minus;13&deg; are where the body was turning at its 17&deg;/s rate limit and could not keep up. After 100 s we moved the light faster than that limit, and the satellite lost it for a few seconds before finding it again."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_follow_light.png",
+     "alt": "Follow the light bench run",
+     "caption": "Figure 27. Follow the light. Top: body heading. Middle: light angle from the front (shaded: &plusmn;10&deg;). Bottom: wheel speed, which stays near &plusmn;600 rpm."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Solar-panel output"
+    },
+    {
+     "type": "p",
+     "html": "We measured each panel in room light and facing a flashlight:"
+    },
+    {
+     "type": "table",
+     "caption": "Table 12. Solar-panel voltage",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Panel",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Room light (mV)",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Facing the flashlight (mV)",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Difference (mV)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Right",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "2487",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "2584",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "97",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Left",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1730",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1992",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "262",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "p",
+     "html": "The cells are already close to their maximum voltage in room light, so the flashlight only adds 97 to 262 mV. Because of this, the tracker works on the voltage above room light and ignores changes under 5 mV. ADC noise after 32-sample averaging is about 3 mV. To see how strongly the voltage depends on tilt, we swept both servos from &minus;80&deg; to +85&deg; at 5&deg;/s in room light (Figure 28)."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_panel_sweep.png",
+     "alt": "Panel voltage against tilt",
+     "caption": "Figure 28. Panel voltage against tilt. Each panel stays within about 40 mV of its peak over roughly 60&deg; of tilt, which is why the tracker sweeps in 10&deg; steps instead of following small slopes."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: light tracking and model validation"
     },
     {
      "type": "p",
@@ -2744,6 +3689,122 @@
      "text": "5.3 Wireless communication"
     },
     {
+     "type": "h",
+     "id": "",
+     "text": "Procedure"
+    },
+    {
+     "type": "p",
+     "html": "All of our final bench runs used the Bluetooth link to the ground station, with telemetry at 5 Hz. The ground station logs every packet with its arrival time, and every packet carries the satellite's own timestamp, so we measured the link from those logs."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Results"
+    },
+    {
+     "type": "table",
+     "caption": "Table 13. Bluetooth telemetry link over all bench runs",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Measurement",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Result",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Packets received",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "83,738 in 60 continuous recordings",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Packets delivered",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "99.6% of the packets the satellite sent",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Gaps longer than 300 ms",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "152; the longest was 2.1 s",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Arrival jitter",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "median 40 ms, 95th percentile 180 ms",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Connections and drops",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "132 connections, 120 drops (75 dropped by the laptop's Bluetooth, 35 with nothing heard for 5 s, 10 other errors)",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Analysis"
+    },
+    {
+     "type": "p",
+     "html": "We counted delivery from the satellite's timestamps: a gap of two periods means one packet was lost. Jitter is measured relative to the fastest packet in each recording, because the two clocks are not synchronized, so it is not the absolute latency. The drop count is an upper bound, because the logs do not separate real link failures from the times we reset or reflashed the satellite ourselves."
+    },
+    {
+     "type": "p",
+     "html": "Early on, the link sometimes stalled without disconnecting. We fixed this: the ground station now sends a keep-alive every 2 s, the satellite hangs up after 10 s of silence and starts advertising again, and the ground station reconnects in about 1 s. We also raised the satellite's receive buffer from 256 to 2048 bytes, because the burst of calibration commands sent on connect was being cut off, and made the ground station connect only to a device named \"PatPat\" after it once picked up a stranger's device that advertised the same service."
+    },
+    {
+     "type": "todo",
+     "text": "Range was not measured. Measure how far the laptop can be from the satellite before telemetry drops, or remove range from Table 8.",
+     "items": []
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: wireless communication"
+    },
+    {
      "type": "p",
      "html": "We compiled and executed <code>tools/test_host.c</code> with the production <code>common/protocol.c</code> and <code>satellite/control.c</code>. All 33 checks passed (<a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/tests/protocol_host.txt\" target=\"_blank\" rel=\"noopener\">host test output</a>). The tests cover the reference CRC check value, command and telemetry round trips, network-byte order, malformed data, range validation, sequence wraparound, ownership, loss of manual updates, mode transitions, replayed dance requests and fault behavior. This suite exercises the logic without a network, so it cannot measure real packet delivery."
     },
@@ -2762,7 +3823,253 @@
     {
      "type": "h",
      "id": "res-remote",
-     "text": "5.4 Remote controller testing"
+     "text": "5.4 Remote controller and ground station"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Procedure"
+    },
+    {
+     "type": "p",
+     "html": "We drove the satellite from the Controller page (Figure 29) over Bluetooth, switching between left, right and hold still at speeds from 4 to 30&deg;/s. The telemetry logged the requested rate and the gyro's body rate at 5 Hz. To measure how well the body follows a request, we used only the samples where the request had not changed for at least 1 s, which gave 171 s of steady turning."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_gs_controller_page.png",
+     "alt": "The ground station Controller page",
+     "caption": "Figure 29. The Controller page used for this test. From the top: Turn the body, Solar panels, Go to an angle (with the heading dial and the last 60 s of heading), and What it's doing, which compares the requested and measured turn rate."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Results"
+    },
+    {
+     "type": "table",
+     "caption": "Table 14. Measured body rate for each requested rate",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Rate asked for",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Samples",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Median measured",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Middle 50% of samples",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Turning the right way",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "4&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "53",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1.5&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&minus;7.5 to 12.3&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "55%",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "5&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "114",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "5.9&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&minus;3.4 to 15.9&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "67%",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "7&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "37",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "10.3&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&minus;3.2 to 18.5&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "57%",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "10&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "208",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "7.5&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&minus;2.2 to 14.8&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "71%",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "14&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "82",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "11.2&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1.5 to 14.3&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "84%",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "17.2&deg;/s (20 to 30 asked)",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "363",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "15.8&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "8.9 to 23.4&deg;/s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "91%",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "img",
+     "src": "report/nina_turn_steady.png",
+     "alt": "Measured body rate against the requested rate",
+     "caption": "Figure 30. Measured body rate against the requested rate, from Table 14. Dots: median; bars: middle 50% of samples."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_turn_run.png",
+     "alt": "One controller run",
+     "caption": "Figure 31. One controller run. Top: requested and measured body rate. Bottom: the wheel speed the controller sets (the N20 has no encoder). At about 75 s the wheel reaches its 820 rpm limit, and the body stops turning even though 14&deg;/s is still being asked for."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Analysis"
+    },
+    {
+     "type": "p",
+     "html": "Requests above 17.2&deg;/s are capped by the firmware's maximum rate (0.3 rad/s), so asking for 20 or 30&deg;/s gives the same result. At 14 to 17&deg;/s the median rate is within 3&deg;/s of the request and the body turns the right way 84 to 91% of the time. At low speeds it does much worse: at 4 to 10&deg;/s the body is stopped or moving backward 30 to 45% of the time. Figure 31 shows why. The body does not turn smoothly. It sticks in the bearings, the controller kicks the wheel until it breaks free, and it then lurches past the requested rate, about once a second. The average follows the request, but each sample swings by 10&deg;/s or more. This is the same bearing stiction we saw in Section 5.1."
+    },
+    {
+     "type": "p",
+     "html": "The run also shows the main limit of a reaction wheel. Turning the body one way means spinning the wheel faster the other way, and the N20 tops out at 820 rpm. Once the wheel reached that limit, the controller could not push any harder, and from 78 to 98 s the body sat still (median 0.4&deg;/s) while 14&deg;/s was being asked for. A long turn in one direction is limited by how much momentum the wheel can store, and the user has to stop or turn back to unload it. Lower-friction bearings would fix the jerky motion at low speeds, and a faster motor or a heavier wheel would allow longer turns."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: remote controller testing"
     },
     {
      "type": "p",
@@ -2771,7 +4078,167 @@
     {
      "type": "h",
      "id": "res-interaction",
-     "text": "5.5 Touch and interactive behavior"
+     "text": "5.5 Interactive behavior"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Procedure"
+    },
+    {
+     "type": "p",
+     "html": "We patted the touch sensor repeatedly for about four minutes, with a short stretch of manual turning in the middle. The firmware counts every pat it detects and reports the total once a second, and the 5 Hz telemetry logs the touch pin and the tiredness level. We checked the tiredness against the numbers it was designed to follow (Section 2.7)."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Results"
+    },
+    {
+     "type": "table",
+     "caption": "Table 15. Touch and tiredness test",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Measurement",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Designed",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Measured",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Pats counted by the firmware (4.5 min)",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&ndash;",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "126",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Touches visible in the 5 Hz telemetry",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&ndash;",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "57",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Tiredness added per pat",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "5%",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "5% (median of 152 touches, 3 sessions)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Tiredness added while the wheel runs",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1% per second",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "62% to 99% in 38 s of turning",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Tiredness lost at rest",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "2% per second after 5 s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "100% to 44% in 28 s",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Tired face comes on",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "80%",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "at 75 s, after 16 pats and the turning",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "img",
+     "src": "report/nina_pats_tired.png",
+     "alt": "Tiredness during the touch test",
+     "caption": "Figure 32. Tiredness during the touch test. Tick marks: touches visible in the telemetry (the firmware counted more than twice as many). The straight rise from 57 to 95 s is the wheel running; the fall after 232 s is the satellite resting."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Analysis"
+    },
+    {
+     "type": "p",
+     "html": "Tiredness followed the design: 5% per pat, 1% per second of wheel use, and a steady 2% per second fall once the satellite was left alone. Between 150 and 230 s it stayed at 100% because every pat restarts the 5 s rest timer. The telemetry saw fewer than half of the pats the firmware counted, because a quick tap often falls between two 5 Hz samples, so the firmware's counter is the real measurement and the tick marks in Figure 32 undercount. We did not count the pats by hand, so we cannot say whether the firmware missed any. Logging each pat as an event, instead of sampling the pin, would make that check possible."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: touch and interactive behavior"
     },
     {
      "type": "p",
@@ -2781,6 +4248,105 @@
      "type": "h",
      "id": "res-oled",
      "text": "5.6 OLED display"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Procedure"
+    },
+    {
+     "type": "p",
+     "html": "The on-board self-test checks that the OLED answers at address 0x3C, then fills the screen white and draws a fine checkerboard for a person to check by eye. The firmware also counts every OLED write that fails or is cut off and reports the total once a second on the Health page, and it records at each start-up whether the screen answered. We used these counters in every bench session."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Results"
+    },
+    {
+     "type": "table",
+     "caption": "Table 16. OLED tests",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Test",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Result",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Self-test, I&sup2;C check",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Answered at 0x3C in all 3 runs",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Failed writes, original 2 ms I&sup2;C timeout",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "21,103 in 210 s: 100 per second, every page write",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Failed writes after the fix",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "0, except one burst of 2,136 in about 10 s in one session, after which it was 0 again",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "img",
+     "src": "report/nina_oled_glitch.jpg",
+     "alt": "The OLED with cut-off writes",
+     "caption": "Figure 33. The screen before the fix. Every page write was cut off part-way, which left a dotted vertical line (top centre) and pieces of earlier frames that were never overwritten (the outlines under both eyes)."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_oled_errors.png",
+     "alt": "Failed OLED writes before and after the fix",
+     "caption": "Figure 34. Failed OLED writes counted by the firmware, before and after the I&sup2;C timeout fix."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Analysis"
+    },
+    {
+     "type": "p",
+     "html": "<strong>Cut-off writes.</strong> At first the screen showed a dotted vertical line, and parts of old faces stayed frozen on it (Figure 33). The counter showed that every page write was failing (Figure 34). The cause was a timing error: the Pico SDK's I&sup2;C timeout covers the whole transfer, not each byte. One page is 129 bytes, and at 400 kHz with 9 clock cycles per byte that takes 129 &times; 9 / 400,000 = 2.9 ms, so a flat 2 ms timeout stopped every page part-way. The bytes that did arrive landed in the right place, and the rest of each page kept whatever was there before. We changed the timeout to twice the transfer's time on the wire, and the failure count dropped from 100 per second to zero. Slowing the bus down would have made the transfers longer and the problem worse. The one later burst of 2,136 failures, about 200 per second (every command and every pixel write), lasted about 10 s and then stopped by itself, which points to the screen's connection coming loose for a moment."
+    },
+    {
+     "type": "p",
+     "html": "<strong>Timing.</strong> One page is sent per 10 ms tick, so a frame takes 80 ms (12.5 frames per second), and the 2.9 ms page write uses about 30% of each tick on core 0. The face looked smooth, and the 100 Hz loop kept its timing (Section 5.8)."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: OLED display"
     },
     {
      "type": "p",
@@ -2799,12 +4365,194 @@
     },
     {
      "type": "p",
+     "html": "Most of the mechanical design changed after we printed it and tested it. This section goes through the main changes from the first CAD model to the final build, why each one was needed, and what we measured on the finished satellite (Figure 40)."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Reaction wheel"
+    },
+    {
+     "type": "p",
+     "html": "The first wheel was 94 mm across with ten M5 bolts at a radius of 40.75 mm (Figure 36, left). In testing it could barely turn the body against the bearing friction (Section 5.1). After we switched to the N20 motor, which tops out at 820 rpm, the wheel needed more inertia, because a wheel stores momentum in proportion to its inertia times its speed and we could no longer make up for a light wheel by spinning it faster. As a quick test we taped M10 bolts to the rim of the small wheel (Figure 35). We then redesigned the wheel with a bigger, heavier rim: 111 mm across, 18 mm tall, with sixteen M5 stations at a radius of 49 mm, which more than doubles the inertia of the plastic and bolts (3.75 &times; 10<sup>&minus;4</sup> against 1.7 &times; 10<sup>&minus;4</sup> kg&middot;m&sup2; in CAD). Finally, we added three full-height tabs on the rim that hold the M10 bolts properly instead of tape."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_wheel_taped.jpg",
+     "alt": "The small wheel with M10 bolts taped on",
+     "caption": "Figure 35. Quick test: M10 bolts taped to the rim of the first wheel, on the N20 adapter mount."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_cad_flywheel.png",
+     "alt": "First and final reaction wheel in CAD",
+     "caption": "Figure 36. The first and final reaction wheels in CAD. The final wheel has a bigger rim, more M5 weight stations, and tabs for the M10 bolts."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Motor: from the brushless 2204 to the N20"
+    },
+    {
+     "type": "p",
+     "html": "We started with a 2204 brushless motor and a magnetic encoder under the deck (Figure 37, left). We could not get it working reliably before the deadline, so we switched to a small N20 geared DC motor. At first we mounted the N20 on an adapter that screwed into the old motor's holes (middle). For the final build we redesigned the top so the N20 drops straight into a matching hole in the deck (right), which put the wheel 30 mm lower."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_cad_drive.png",
+     "alt": "The drive from the 2204 to the N20",
+     "caption": "Figure 37. The wheel drive. Left: the 2204 with the AS5600 carrier (section). Middle: the first N20 adapter on the old deck (section). Right: the final top element with the N20 dropped through the deck."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Light-sensor mount"
+    },
+    {
+     "type": "p",
+     "html": "In the first design each front light sensor slid into a slot cut through the front leg of a side frame. That left the leg only two thin slivers of plastic, about 15 mm&sup2;, and the printed frames snapped there (Figure 38). Our first fix added two solid columns beside the sensor, about 150 mm&sup2;. The final design cuts the corner to a flat 45&deg; chamfer and screws each sensor on through its own mounting holes, so the leg stays solid behind it (Figure 39). We had already printed the side frames, so instead of reprinting them we sawed off each broken corner with one cut and glued in a printed corner insert (23 g, about an hour to print)."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_corner_snapped.jpg",
+     "alt": "Snapped front corners of the first side frames",
+     "caption": "Figure 38. Front corners of the first printed side frames, snapped at the thin posts beside the sensor slot."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_cad_sensor_corner.png",
+     "alt": "First and final light-sensor corner in CAD",
+     "caption": "Figure 39. The front corner of a side frame. Left: the first design, with the sensor slot cut through the leg. Right: the final 45&deg; chamfer, with the glued-in corner insert in orange."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Fit and tolerances"
+    },
+    {
+     "type": "p",
+     "html": "Many parts took several prints to fit. We redrew the OLED from caliper measurements and test-printed the front panel and eye mask before the full print. The magnet pin took six sizes, and the clearances that worked were small: 0.15 mm around the N20's can, 0.2 mm around the battery and 0.3 mm around the circuit board."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Drawers"
+    },
+    {
+     "type": "p",
+     "html": "The electronics and power drawers slide out of the back of the frame. To make that possible we trimmed the lower flares of the rear legs, which were in the drawers' path. The buck converter turned out to be 30.7 mm tall, too tall to pass under the rail lip (30.5 mm), so we laid it flat in a pocket in the power drawer's floor beside the battery. We also moved the power drawer's screws from one side to both sides so it sits square. The top drawer's layout changed several times, from a breadboard, to a perfboard in four corner cradles, to two stacked breadboards, before the final soldered board."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Final result"
+    },
+    {
+     "type": "p",
+     "html": "Figure 40 shows the final version: the bigger wheel with its M5 and M10 weights on the N20 dropped through the new top element, the front light sensors on their chamfered corners, the OLED and touch sensor in the front mount, the solar panels on their servos, and the electronics and power drawers in a frame that sits on two 608 bearings on a fixed 8 mm axle."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_built_annotated.png",
+     "alt": "The final satellite with its main parts labelled",
+     "caption": "Figure 40. The final version of the satellite, with its main mechanical parts labelled."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: mechanical design"
+    },
+    {
+     "type": "p",
      "html": "The recording shows the assembled satellite standing on its base, with the electronics enclosure, top wheel assembly, face and yellow wings. Later frames show the body at different orientations and the solar panels at different angles. These are qualitative observations, not proof of an autonomously measured response to an angle step. The wheel-encoder diagnostic was the most consequential mechanical limitation; it identified that relying on a device responding over I²C alone was insufficient."
     },
     {
      "type": "h",
      "id": "res-integration",
-     "text": "5.8 Integration and execution speed"
+     "text": "5.8 Integration"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Procedure"
+    },
+    {
+     "type": "p",
+     "html": "In the final firmware everything runs together: the pointing and turning, the face and touch code as one more job in the 100 Hz loop on core 0, the solar-panel tracker, Bluetooth and telemetry. The face draws into its own frame buffer and never uses the I&sup2;C bus itself, and the arm gestures pause while the panels track, so the parts never fight over the bus or the servos. To check that the slow jobs on core 0 did not disturb the motor, core 1 times every 200 &micro;s motor-loop tick, and the Health log records the slowest tick and the number of late ticks once a second."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Results"
+    },
+    {
+     "type": "table",
+     "caption": "Table 17. Motor-loop timing with the final firmware (18 restarts that ran at least 1 minute, 125 minutes in all)",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Measurement",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Result",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Slowest tick, 16 of 18 restarts",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "187 to 212 &micro;s (period 200 &micro;s)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Slowest tick, other 2 restarts",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "553 &micro;s and 45 ms, both in the first 7 s after start-up",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Late ticks per restart",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "0 to 7",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Analysis"
+    },
+    {
+     "type": "p",
+     "html": "Once running, the motor loop keeps its 5 kHz rate with all of the other jobs active: the slowest tick is at most 6% over its period, and only a handful of ticks per session run late, which delays the next motor update by a fraction of a millisecond. The two long ticks happened in the first seconds after start-up, before the motor is allowed to run, so they did no harm, but we did not track down their cause. Some earlier test builds were much worse, with 1 to 2 ms ticks and thousands of late ticks in a session; the final build does not show this."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: integration and execution speed"
     },
     {
      "type": "p",
@@ -2813,7 +4561,161 @@
     {
      "type": "h",
      "id": "res-safety",
-     "text": "5.9 Safety testing"
+     "text": "5.9 Safety"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Procedure"
+    },
+    {
+     "type": "p",
+     "html": "Every protection in the firmware prints a message when it trips, and the ground station logs every command and reply. We went through the logs of all our bench sessions to see which protections were triggered during testing and whether they worked."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Results"
+    },
+    {
+     "type": "table",
+     "caption": "Table 18. Safety protections in testing",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Protection",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Triggered",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Result",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Stop button on the ground station",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "97 presses",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "96 reached the satellite, and each was answered with \"motor off\" within 2 s (95 within 1 s). One was pressed while the link was down; the ground station said it was not sent.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Angle mode: error grows 45&deg; past its starting value",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "10 times",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Motor off every time",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Angle mode: body turning away from the target",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Once",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Motor off",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Manual turn command not refreshed for 1.5 s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Not tested on purpose",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&ndash;",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Gyro or light readings failing for 0.2 s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Never",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&ndash;",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Core 0 disables the motor driver if core 1 stops",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Never",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&ndash;",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Analysis"
+    },
+    {
+     "type": "p",
+     "html": "The protections we could trigger worked every time. Stop always turned the motor off once it reached the satellite, and the angle-mode guards caught every runaway during tuning, mostly while we were trying out gains that overshot. The other three protections never tripped in our testing, so they are only checked by reading the code, and the next step would be to trigger each one on purpose: unplug the gyro, close the ground station mid-turn, and stall core 1. Two more limits are fixed in the design rather than tested: the N20 is never driven above 7 V (the DRV8833 is rated for 10.8 V), and both servos stop 5&deg; short of their end stops."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: safety testing"
     },
     {
      "type": "p",
@@ -2823,6 +4725,15 @@
      "type": "h",
      "id": "res-usability",
      "text": "5.10 Usability"
+    },
+    {
+     "type": "p",
+     "html": "The whole system runs from one web page and only needs Python on the laptop. Calibrations are stored on the laptop and sent to the satellite each time it connects, so a satellite that has just been reflashed does not need to be calibrated again."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Software test record: usability"
     },
     {
      "type": "p",
@@ -2871,6 +4782,147 @@
     {
      "type": "p",
      "html": "Based on this observation, we replaced the brushless gimbal motor with a 720 rpm N20 brushed DC gear motor controlled by a DRV8833 H-bridge motor driver. The integrated gearbox offered greater torque multiplication at lower rotational speeds, making it a more suitable candidate for accelerating the flywheel."
+    },
+    {
+     "type": "h",
+     "id": "iterations",
+     "text": "6.3 Firmware and mechanical iterations"
+    },
+    {
+     "type": "p",
+     "html": "Table 19 lists the main problems we found in bench testing and how we fixed each one."
+    },
+    {
+     "type": "table",
+     "caption": "Table 19. Problems found in bench testing",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Problem",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Fix",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "The gyro reported clockwise rotation as positive and read 7% low",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Inverted the sign and corrected the scale (Section 5.1)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "The body stuck on its bearings: a 600 rpm wheel step did not move it, and 800 rpm turned it 175&deg;",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Kick controller (Section 2.4)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "A body that was reversing passed through zero rate and triggered a false kick",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "A kick now needs 0.15 s of continuous stillness",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Near full wheel speed, vibration added 5 to 11&deg;/s to the gyro, so stillness was never detected",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Stillness and stall decisions use a gyro rate smoothed over 0.25 s",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "The fixed-tilt lux sensors gave a usable angle over only about &plusmn;45&deg;",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Measured calibration table and alpha-beta tracker (Section 5.2)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Panel voltage rose by only 97 to 262 mV from room light to flashlight",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Removed the load resistor; the tracker now uses the voltage above each panel's room reading, with a faster sweep and a stricter rule for sweeping again",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Panel tracking stopped for good after a clockwise turn",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "A gesture value that never returned to zero was blocking tracking; fixed",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Follow the light turned away from the light",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Corrected the light-angle sign and checked it on the bench",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "A loose light-sensor connector held I&sup2;C1 low and disabled both sensors",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Added automatic sensor re-initialization and I&sup2;C bus recovery",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "h",
+     "id": "proposal-vs-final",
+     "text": "6.4 Proposal versus final design"
     },
     {
      "type": "note",
@@ -3315,7 +5367,7 @@
     },
     {
      "type": "table",
-     "caption": "Table 10b. Xinrong's AI-assisted changes",
+     "caption": "Table 21. Xinrong's AI-assisted changes",
      "rows": [
       [
        {
@@ -3419,13 +5471,190 @@
      "items": []
     },
     {
+     "type": "p",
+     "html": "The full satellite source is in the team repository, sharonxrzhu/pat_pat_satellite, branch ninas-branch, commit 82b4ab5. The firmware is about 6,500 lines of C. The listings below are the three routines that do the satellite's main jobs, with their comments shortened."
+    },
+    {
+     "type": "table",
+     "caption": "Table 22. Satellite firmware files (satellite_combined/)",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "File",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Purpose",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/main.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Start-up, protothread scheduler on core 0, operating modes, commands and telemetry",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/pointing.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Light angle, tracker, angle-to-rate-to-wheel cascade and kick controller",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/motor_n20.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "N20 drive on core 1: H-bridge PWM, speed estimate, light-sensor reads and bus recovery",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/wings.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Solar-panel sweep and hill-climbing tracker",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/sensors.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "MPU-6050, BH1750s, panel ADC and I&sup2;C bus recovery",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/eyes.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Pointing-state expressions on the OLED",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "ours/face.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Face, touch and gesture code",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/selftest.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "On-board self-tests",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/link.c, src/ble.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Wi-Fi access point and Bluetooth link to the ground station",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/ota.c",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Firmware update over Wi-Fi with automatic roll-back",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "src/config.h",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Pins, addresses, signs and gains, each marked as measured or assumed",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
      "type": "h",
      "id": "appendix-schematics",
      "text": "Appendix C: Schematics"
     },
     {
      "type": "p",
-     "html": "See Figure 8 in <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/#hw-schematic\" target=\"_blank\" rel=\"noopener\">Section 3.5 – Overall electrical schematic</a> for the complete wiring diagram."
+     "html": "See Figure 18 in <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/#hw-schematic\" target=\"_blank\" rel=\"noopener\">Section 3.5 – Overall electrical schematic</a> for the complete wiring diagram."
+    },
+    {
+     "type": "p",
+     "html": "We also drew the circuit as it was finally built in KiCad (ERC: 0 errors). The pin numbers come from the final firmware's pin settings, and each part's I&sup2;C address is shown next to its name. The full sheet is available as a <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/files/pat_pat_schematic.pdf\" target=\"_blank\" rel=\"noopener\">PDF</a> and as the <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/files/pat_pat_schematic.kicad_sch\" target=\"_blank\" rel=\"noopener\">KiCad schematic file</a>. Figures 41 to 43 show its six blocks."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_schematic_1.png",
+     "alt": "KiCad schematic: flight computer and reaction wheel",
+     "caption": "Figure 41. KiCad schematic, part 1. Left: the Pico 2 W and its reset button. Right: the DRV8833 driver (channel A only, powered straight from the battery) and the N20 wheel motor, run open loop."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_schematic_2.png",
+     "alt": "KiCad schematic: power and sensors",
+     "caption": "Figure 42. KiCad schematic, part 2. Left: the 2S LiPo, the 5 V buck-boost regulator for the Pico and the servos, and the diode into VSYS. Right: the gyro, the OLED and the two light sensors (I&sup2;C0 and I&sup2;C1) and the touch sensor."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_schematic_3.png",
+     "alt": "KiCad schematic: wing servos and solar cells",
+     "caption": "Figure 43. KiCad schematic, part 3. Left: the two wing servos on 5 V. Right: each wing's solar cells, read directly by an ADC pin."
     },
     {
      "type": "h",
@@ -3434,7 +5663,7 @@
     },
     {
      "type": "table",
-     "caption": "Table 11. Parts and cost",
+     "caption": "Table 23. Parts and cost",
      "rows": [
       [
        {
@@ -3471,32 +5700,480 @@
       [
        {
         "h": false,
-        "html": "",
+        "html": "Microcontroller",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "Raspberry Pi Pico 2 W",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "1",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "[fill in]",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "[fill in]",
         "span": 1
        },
        {
         "h": false,
-        "html": "",
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Reaction-wheel motor",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "GA12-N20 geared DC motor, 6 V, 720 rpm",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Motor driver",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "DRV8833",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Gyro",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "MPU-6050 (GY-521)",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Light sensors",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "BH1750 (GY-302)",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "2",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "$7.49 for 3 ($2.50 each)",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "$4.99",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Amazon (HiLetgo)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Face display",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "SSD1306 0.96&quot; OLED, 128 &times; 64",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Touch sensor",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "TTP223",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Solar-panel servos",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "MG90S micro servo",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "2",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Solar cells",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "KEJNYT mini polycrystalline panel",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "4",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Battery",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "2S 7.4 V 2200 mAh LiPo, XT60",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "5 V regulator",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Pololu S13V30F5",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Diode",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1N5819 Schottky",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Power switch",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "MTS-101",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Turntable bearings",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "608-2RS",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "2",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "$6.99 for 20 ($0.35 each)",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "$0.70",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Amazon (SHKI)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Frame and fasteners",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "PLA filament, M2/M3 screws and nuts, wire, headers",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "&mdash;",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "[fill in]",
         "span": 1
        }
       ],
@@ -3508,7 +6185,7 @@
        },
        {
         "h": true,
-        "html": "",
+        "html": "[fill in]",
         "span": 1
        },
        {
@@ -3521,13 +6198,22 @@
      "empty": false
     },
     {
+     "type": "p",
+     "html": "Every part in the final build. Where a part came in a multi-pack, the total counts only the parts we used."
+    },
+    {
+     "type": "todo",
+     "text": "Fill in the remaining costs and sources.",
+     "items": []
+    },
+    {
      "type": "h",
      "id": "appendix-work",
      "text": "Appendix E: Work distribution"
     },
     {
      "type": "table",
-     "caption": "Table 12. Contributions",
+     "caption": "Table 24. Contributions",
      "rows": [
       [
        {
@@ -3561,7 +6247,7 @@
        },
        {
         "h": false,
-        "html": "",
+        "html": "Designed the satellite CAD (frame, drawers, solar-panel mounts, printed axle and stand) and the reaction wheel's N20 motor mount and hub. Chose the parts and the pin map for the satellite electronics. Wrote the satellite firmware in satellite_combined/src: reaction-wheel driver, pointing and kick controller, light sensors, solar-panel tracker, self-tests, wireless link and over-the-air update. Built the ground station: the Dashboard, Controller, Calibration, Health and Tests pages, calibration storage and the tuning script. Testing and tuning: measured the gyro sign and scale, the wheel direction and the light-angle sign; ran the light-angle and solar-panel calibrations; measured the bearing stiction and tuned angle mode.",
         "span": 1
        }
       ],
@@ -3583,7 +6269,7 @@
     {
      "type": "slot",
      "text": "Group photo",
-     "caption": "Figure 12. The team."
+     "caption": "Figure 44. The team."
     },
     {
      "type": "h",
@@ -3605,7 +6291,26 @@
       "<a href=\"https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07\" target=\"_blank\" rel=\"noopener\">Pat Pat Satellite source repository</a> (snapshot used for report and host tests).",
       "<a href=\"https://github.com/ricardoquesada/bluepad32/tree/d49ff7afb30ea29317d913b1fdea4434515cfe6e\" target=\"_blank\" rel=\"noopener\">Bluepad32 library, pinned revision</a>.",
       "<a href=\"https://pip.raspberrypi.com/categories/1088-raspberry-pi-pico-2-w\" target=\"_blank\" rel=\"noopener\">Raspberry Pi Pico 2 W product documentation and compliance resources.</a>",
-      "Team project proposal and weekly progress reports (Fall 2026); Ashee's recorded Claude Code CAD/encoder diagnostic sessions; supplied prototype demonstration video (team records)."
+      "Team project proposal and weekly progress reports (Fall 2026); Ashee's recorded Claude Code CAD/encoder diagnostic sessions; supplied prototype demonstration video (team records).",
+      "Cal Poly CubeSat Program, <em>CubeSat Design Specification</em>, Rev. 14.1, 2022. <a href=\"https://www.nasa.gov/wp-content/uploads/2018/01/cubesatdesignspecificationrev14_12022-02-09.pdf\" target=\"_blank\" rel=\"noopener\">PDF</a>",
+      "J. R. Wertz (ed.), <em>Spacecraft Attitude Determination and Control</em>, D. Reidel, 1978.",
+      "M. J. Sidi, <em>Spacecraft Dynamics and Control: A Practical Engineering Approach</em>, Cambridge University Press, 1997.",
+      "T. Esram and P. L. Chapman, &ldquo;Comparison of Photovoltaic Array Maximum Power Point Tracking Techniques,&rdquo; <em>IEEE Transactions on Energy Conversion</em>, vol. 22, no. 2, 2007.",
+      "U.S. Code of Federal Regulations, Title 47, Part 15 (Radio Frequency Devices).",
+      "Raspberry Pi Ltd, <em>Raspberry Pi Pico 2 W Datasheet</em>. <a href=\"https://datasheets.raspberrypi.com/picow/pico-2-w-datasheet.pdf\" target=\"_blank\" rel=\"noopener\">PDF</a>",
+      "InvenSense, <em>MPU-6000 and MPU-6050 Product Specification</em>, PS-MPU-6000A-00.",
+      "ROHM, <em>BH1750FVI Ambient Light Sensor IC</em> datasheet.",
+      "Texas Instruments, <em>DRV8833 Dual H-Bridge Motor Driver</em> datasheet. <a href=\"https://www.ti.com/product/DRV8833\" target=\"_blank\" rel=\"noopener\">Link</a>",
+      "Solomon Systech, <em>SSD1306 OLED controller</em> datasheet. <a href=\"https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf\" target=\"_blank\" rel=\"noopener\">PDF</a>",
+      "Tontek, <em>TTP223 one-key touch pad detector</em> datasheet.",
+      "Pololu, <em>S13V30F5 5 V step-up/step-down voltage regulator</em>. <a href=\"https://www.pololu.com\" target=\"_blank\" rel=\"noopener\">Link</a>",
+      "Panasonic (Sanyo), <em>Amorton AM-5412 amorphous silicon solar cell</em> datasheet.",
+      "TowerPro, <em>MG90S micro servo</em> specification.",
+      "EnduroSat, <em>1U CubeSat Structure</em> datasheet. <a href=\"https://www.endurosat.com\" target=\"_blank\" rel=\"noopener\">Link</a>",
+      "Raspberry Pi Pico C SDK, including lwIP and BTstack. <a href=\"https://github.com/raspberrypi/pico-sdk\" target=\"_blank\" rel=\"noopener\">GitHub</a>",
+      "A. Dunkels, Protothreads, <a href=\"https://dunkels.com/adam/pt/\" target=\"_blank\" rel=\"noopener\">dunkels.com/adam/pt</a>, and the ECE 4760 pt_cornell protothreads header.",
+      "build123d Python CAD library. <a href=\"https://github.com/gumyr/build123d\" target=\"_blank\" rel=\"noopener\">GitHub</a>",
+      "GrabCAD part models: 0.96 inch OLED, 608-2RS bearing, BH1750 module, MPU-6050, MTS-1xx toggle switch and XT60 connectors."
      ]
     }
    ]

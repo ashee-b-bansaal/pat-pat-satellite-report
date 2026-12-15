@@ -6,9 +6,8 @@ import './Preloader.css'
 /* The boot log is what the satellite prints on its serial port when it starts. */
 const LOG = [
   'PICO 2 W · RP2350 · pat_pat_satellite',
-  "AP 'PatPat-Satellite' up · 192.168.4.1",
   'udp :5000 cmd · :5001 tlm',
-  'core1: oled=1 face online',
+  'core1: motor loop 5 kHz',
   'mode -> IDLE',
   'ready. pat me.',
 ]

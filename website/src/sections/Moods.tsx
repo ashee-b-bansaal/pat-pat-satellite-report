@@ -9,9 +9,9 @@ export default function Moods() {
       <div className="panel bg-tongue pad-y">
         <div className="wrap">
           <header className="moods__head">
-            <span className="sh__chip"><span className="sh__n">4.7</span>OLED expressions</span>
+            <span className="sh__chip"><span className="sh__n">4.6</span>OLED expressions</span>
             <Reveal as="h3" className="display moods__title" text={'Eight moods,\none tiny screen'} />
-            <p className="moods__lead">Every face below is the satellite’s own eye code, ported line by line from <code className="mono">eyes.c</code> and running live in your browser: same 128 × 64 pixels, same easing, same uneven blinks. Move your mouse; they look.</p>
+            <p className="moods__lead">The eight states of report Table 3. Each face runs a browser port of Nina’s alternate eye renderer, <code className="mono">eyes.c</code>; on the satellite the default face is Xinrong’s <code className="mono">face.c</code>. Move your mouse; they look.</p>
           </header>
           <ul className="moods">
             {modes.map((m, i) => (
@@ -25,7 +25,7 @@ export default function Moods() {
               </li>
             ))}
           </ul>
-          <Text>TODO: How the satellite picks a mood: fault beats tired beats startled, then the mode decides.</Text>
+          <Text>Priority, highest first: an active touch reaction, the dance, a fault, light lock, sleep or eclipse, tired, then the default gaze.</Text>
         </div>
       </div>
     </section>

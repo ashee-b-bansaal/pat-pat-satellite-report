@@ -117,12 +117,15 @@ export function Ticker({ items, speed = 60, variant = 'band', reverse = false, t
 }
 
 /* ---------- Section heading ---------- */
-export function SectionHead({ n, label, title, lead }: { n: string; label: string; title: string; lead?: string }) {
+export function SectionHead({ n, title, kicker, lead }: { n: string; title: string; kicker?: string; lead?: string }) {
   return (
     <header className="sh">
-      <span className="sh__chip"><span className="sh__n">{n}</span>{label}</span>
-      <Reveal as="h2" className="display sh__title" text={title} />
-      {lead && <div className="lead sh__lead"><Text as="div">{lead}</Text></div>}
+      <span className="sh__big display" aria-hidden="true">{n}</span>
+      <div className="sh__main">
+        <span className="sh__chip"><span className="sh__dot" />Section {Number(n)} of 9{kicker && <i> · {kicker}</i>}</span>
+        <Reveal as="h2" className="display sh__title" text={title} />
+        {lead && <div className="lead sh__lead"><Text as="div">{lead}</Text></div>}
+      </div>
     </header>
   )
 }
@@ -134,11 +137,13 @@ export function Counter({ to, suffix = '', className = '' }: { to: number; suffi
     const node = el.current
     if (!node) return
     node.textContent = '0'
-    if (reduced()) { node.textContent = String(to); return }
+    const dp = (String(to).split('.')[1] ?? '').length
+    const fmt = (v: number) => v.toFixed(dp)
+    if (reduced()) { node.textContent = fmt(to); return }
     const o = { v: 0 }
     const st = ScrollTrigger.create({
       trigger: node, start: 'top 90%', once: true,
-      onEnter: () => gsap.to(o, { v: to, duration: 1.6, ease: 'power3.out', onUpdate: () => { node.textContent = String(Math.round(o.v)) } }),
+      onEnter: () => gsap.to(o, { v: to, duration: 1.6, ease: 'power3.out', onUpdate: () => { node.textContent = fmt(o.v) } }),
     })
     return () => st.kill()
   }, [to, suffix])

@@ -52,13 +52,13 @@ export default function Software() {
     <section id="software" className="section frame">
       <div className="panel bg-paper pad-y">
         <div className="wrap">
-          <SectionHead n="04" label="Software design" title={'Code that\nbehaves'} lead="TODO: One paragraph tour of the firmware: what runs where, and how the boards talk." />
+          <SectionHead n="04" title="Software Design" kicker="code that behaves" lead="We wrote the application in C using the Pico SDK and the course protothread library. The final design divides the system between two Pico 2 W boards: the remote runs the Bluetooth gamepad interface and a UDP client, while the satellite runs the access point and the actual motion and interaction logic." />
           <ol className="stack" ref={list}>
             {software.map((s, i) => (
               <li key={s.id} id={s.id} className="stack__card" style={{ top: `calc(90px + ${i * 18}px)` }}>
                 <div className={`stack__inner card bg-${s.color}`}>
                   <div className="stack__copy">
-                    <span className="stack__tag label">4.{i + 1} · {s.tag}</span>
+                    <span className="stack__tag label">{s.n} · {s.tag}</span>
                     <h3 className="display stack__title">{s.title}</h3>
                     <Text>{s.text}</Text>
                   </div>

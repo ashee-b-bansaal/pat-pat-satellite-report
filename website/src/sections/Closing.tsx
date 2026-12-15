@@ -27,7 +27,7 @@ export default function Closing() {
       <section id="conclusions" className="section frame">
         <div className="panel bg-paper pad-y">
           <div className="wrap">
-            <SectionHead n="07" label="Conclusions" title={'What we\nlearned'} lead={conclusions.text} />
+            <SectionHead n="07" title="Conclusions" kicker="what we learned" lead={conclusions.text} />
             <div className="ip card bg-cream"><h3 className="label">Intellectual property</h3><Text>{conclusions.ip}</Text></div>
           </div>
           <div className="wrap"><Writeup id="conclusions" /></div>
@@ -38,7 +38,7 @@ export default function Closing() {
         <div className="panel bg-lilac pad-y">
           <div className="wrap ai">
             <div>
-              <SectionHead n="08" label="AI usage" title={'Pair\nprogramming'} />
+              <SectionHead n="08" title="AI Usage Documentation" kicker="pair programming" />
               <Text>{ai.text}</Text>
             </div>
             <div className="chat card" aria-label="Excerpt of a debugging session with an AI assistant">
@@ -61,7 +61,7 @@ export default function Closing() {
         <div className="panel bg-ink pad-y team">
           <div className="wrap">
             <header className="team__head">
-              <span className="sh__chip"><span className="sh__n">9.5</span>Work distribution</span>
+              <span className="sh__chip"><span className="sh__n">App. E</span>Work distribution</span>
               <h3 id="team-title" className="display team__title">Three people,<br />one satellite</h3>
             </header>
             <ul className="team__grid">
@@ -83,13 +83,13 @@ export default function Closing() {
       <section id="appendix" className="section frame">
         <div className="panel bg-cream pad-y">
           <div className="wrap">
-            <SectionHead n="09" label="Appendices" title="The fine print" />
+            <SectionHead n="09" title="Appendices and References" kicker="the fine print" />
             <ol className="aps">
               <Row n="A" title="Permissions" open={open === 'A'} onToggle={() => tog('A')}>
                 <ul className="checks">{appendix.permissions.map((p) => p.startsWith('TODO:') ? <li key={p} className="is-todo"><Text>{p}</Text></li> : <li key={p}><span aria-hidden="true">✓</span>{p}</li>)}</ul>
               </Row>
               <Row n="B" title="Source code" open={open === 'B'} onToggle={() => tog('B')}>
-                <p>All firmware is on GitHub: satellite, remote, shared protocol, and 33 laptop unit tests.</p>
+                <p>The firmware is on GitHub: sharonxrzhu/pat_pat_satellite, branch ninas-branch, commit 82b4ab5, about 6,500 lines of C.</p>
                 <div className="ap__btns">
                   <Button href={site.repo} external size="m">pat_pat_satellite</Button>
                   <Button href={site.reportRepo} external size="m" variant="ghost">this report</Button>
@@ -101,7 +101,7 @@ export default function Closing() {
               <Row n="D" title="Parts list" open={open === 'D'} onToggle={() => tog('D')}>
                 <table className="parts">
                   <thead><tr><th scope="col">Part</th><th scope="col">Qty</th><th scope="col">Cost</th></tr></thead>
-                  <tbody>{appendix.parts.map((p) => <tr key={p.item}><td>{p.item}</td><td className="mono">{p.qty}</td><td className={`mono ${p.cost === 'TODO' ? 'is-todo' : ''}`}>{p.cost === 'TODO' ? 'to add' : p.cost}</td></tr>)}</tbody>
+                  <tbody>{appendix.parts.map((p) => <tr key={p.item}><td>{p.item}</td><td className="mono">{p.qty || "—"}</td><td className={`mono ${p.cost === 'TODO' ? 'is-todo' : ''}`}>{p.cost === 'TODO' ? 'to add' : p.cost}</td></tr>)}</tbody>
                 </table>
               </Row>
               <Row n="E" title="References" open={open === 'E'} onToggle={() => tog('E')}>

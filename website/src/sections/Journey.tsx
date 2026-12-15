@@ -69,7 +69,7 @@ export default function Journey() {
     <section id="journey" className="section frame">
       <div className="panel bg-cream pad-y journey">
         <div className="wrap">
-          <SectionHead n="06" label="Challenges and iterations" title={'From nest\nto satellite'} lead="TODO: The story of the build, in a few lines: what changed between the first breadboard and the final shell." />
+          <SectionHead n="06" title="Challenges and Design Iterations" kicker="from nest to satellite" lead="During the initial stages of development, we assembled the electrical components on a solderless breadboard to facilitate individual component testing and rapid circuit modifications." />
         </div>
         <div className="strip" ref={strip} aria-label="Build photos. Drag sideways; tap a photo to flip it.">
           <ol className="strip__track" ref={track}>
