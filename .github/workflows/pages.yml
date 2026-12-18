@@ -1,7 +1,8 @@
 # Publishes two sites to GitHub Pages on every push to main or website-v1:
-#   /     the plain HTML report (root of main)
-#   /v1/  the interactive website (website/ on the website-v1 branch),
-#         with its text imported from main's index.html
+#   /               the interactive website (website/ on the website-v1 branch),
+#                   with its text imported from main's index.html
+#   /plain_report/  the plain HTML report (root of main)
+#   /v1/            redirects to / (the old address)
 name: Publish report sites
 
 on:
@@ -50,10 +51,10 @@ jobs:
 
       - name: Put both sites together
         run: |
-          mkdir -p _site
-          rsync -a --exclude .git --exclude .github --exclude website report/ _site/
-          mkdir -p _site/v1
-          cp -R v1/website/dist/. _site/v1/
+          mkdir -p _site/plain_report _site/v1
+          cp -R v1/website/dist/. _site/
+          rsync -a --exclude .git --exclude .github --exclude website report/ _site/plain_report/
+          printf '<!DOCTYPE html><meta charset="utf-8"><title>Moved</title><meta http-equiv="refresh" content="0; url=../"><link rel="canonical" href="../"><a href="../">The website has moved here.</a>\n' > _site/v1/index.html
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
