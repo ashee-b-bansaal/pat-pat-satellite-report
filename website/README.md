@@ -1,13 +1,13 @@
 # Pat Pat Satellite: report website (version 1)
 
-**[Open the website](https://ashee-b-bansaal.github.io/pat-pat-satellite-report/v1/)**: nothing to install.
+**[Open the website](https://ashee-b-bansaal.github.io/pat-pat-satellite-report/)**: nothing to install.
 
 This is the interactive version of our ECE 4760 report. Its text comes from the plain report
 (`index.html` in the repo root), so **edit the report, not this folder**. Every push to `main` or
 `website-v1` rebuilds both sites:
 
-- Plain report: <https://ashee-b-bansaal.github.io/pat-pat-satellite-report/>
-- Website v1: <https://ashee-b-bansaal.github.io/pat-pat-satellite-report/v1/>
+- Website: <https://ashee-b-bansaal.github.io/pat-pat-satellite-report/>
+- Plain report: <https://ashee-b-bansaal.github.io/pat-pat-satellite-report/plain_report/>
 
 ## What lives where
 

@@ -18,7 +18,7 @@ export const site = {
   reportRepo: 'https://github.com/ashee-b-bansaal/pat-pat-satellite-report',
   courseSite: 'https://ece4760.github.io',
   /* The same report as a plain document page; easier for grading. */
-  reportStyle: 'https://ashee-b-bansaal.github.io/pat-pat-satellite-report/',
+  reportStyle: 'https://ashee-b-bansaal.github.io/pat-pat-satellite-report/plain_report/',
 }
 
 export const team = [
@@ -327,7 +327,7 @@ export const workDistribution = [
   {
     name: 'Ashee B Bansaal', netid: 'ab3235', color: 'yolk',
     items: [
-      'Software, the majority of it: firmware architecture, motion control, sensor processing, autonomous light tracking, interactive behavior, OLED expressions, wireless communication, the remote controller, gesture-control exploration, and system integration and mode arbitration.',
+      'Software: firmware architecture, motion control, sensor processing, autonomous light tracking, interactive behavior, OLED expressions, wireless communication, the remote controller, gesture-control exploration, and system integration and mode arbitration.',
       'Combined the software written by Xinrong and Nina into the final firmware.',
       'Helped with the hardware wiring.',
       'Did much of the sensor testing.',

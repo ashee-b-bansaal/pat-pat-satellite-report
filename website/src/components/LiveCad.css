@@ -1,16 +1,20 @@
 .lc { margin: 0; }
 .lc__stage {
-  position: relative; aspect-ratio: 4 / 3; border-radius: var(--r-l); overflow: hidden;
-  border: var(--rim-l) solid var(--ink); box-shadow: var(--extrude-l); background: #111;
+  position: relative; aspect-ratio: 1 / 1; border-radius: var(--r-l); overflow: hidden; cursor: grab;
+  border: var(--rim-l) solid var(--ink); box-shadow: var(--extrude-l);
+  background:
+    radial-gradient(circle at 50% 42%, var(--paper) 0 38%, transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(26,19,17,.07) 31px 32px),
+    repeating-linear-gradient(90deg, transparent 0 31px, rgba(26,19,17,.07) 31px 32px),
+    var(--cream);
 }
+.lc__stage:active { cursor: grabbing; }
 .lc__stage:focus-visible { outline: 4px solid var(--yolk); outline-offset: 4px; }
-.lc__poster { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s var(--spring), filter .4s; }
-.lc__stage:hover .lc__poster, .lc__stage.is-live .lc__poster { transform: scale(1.06); }
-.lc__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #111; }
-.lc__open {
-  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap;
-  padding: 8px 16px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 13px; text-decoration: none;
-  border: 2px solid var(--paper);
+.lc__gl, .lc__gl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lc__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lc__hint {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  padding: 7px 14px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 12px; text-decoration: none;
 }
-.lc__stage.is-live .lc__open { background: var(--yolk); color: var(--ink); border-color: var(--ink); }
+a.lc__hint { pointer-events: auto; }
 .lc figcaption { margin-top: 14px; }
