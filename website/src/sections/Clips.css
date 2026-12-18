@@ -18,3 +18,6 @@
 .clip p { margin: 4px 0 0; font-size: 15px; }
 @media (max-width: 900px) { .clips__grid { grid-template-columns: 1fr 1fr; } .clip, .clip:nth-child(1), .clip:nth-child(2) { grid-column: span 1; } }
 @media (max-width: 560px) { .clips__grid { grid-template-columns: 1fr; } }
+
+.clip { cursor: pointer; }
+.clip__busy { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 12px; }
