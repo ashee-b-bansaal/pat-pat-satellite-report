@@ -36,9 +36,11 @@ export default function Closing() {
 
       <section id="ai" className="section frame">
         <div className="panel bg-lilac pad-y">
+          <div className="wrap">
+            <SectionHead n="08" title="AI Usage Documentation" kicker="pair programming" />
+          </div>
           <div className="wrap ai">
             <div>
-              <SectionHead n="08" title="AI Usage Documentation" kicker="pair programming" />
               <Text>{ai.text}</Text>
             </div>
             <div className="chat card" aria-label="Excerpt of a debugging session with an AI assistant">

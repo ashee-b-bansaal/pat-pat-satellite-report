@@ -263,7 +263,7 @@ export const conclusions = {
 }
 
 export const ai = {
-  text: 'Ashee used Claude Code for firmware, debugging and bench diagnostics, and ChatGPT to draft the software, testing and conclusion write-up; Claude Code wrote both of the simulations we used to test the controller; Xinrong used ChatGPT for the electrical write-up and schematic drafts, then corrected them against the real wiring. AI suggestions were treated as hypotheses and checked by testing.',
+  text: 'Ashee used Claude Code to review the firmware during integration and to help write and debug parts of the wireless receiver and bench tests, including encoder logging and the OLED display timeout, and to explore a snap-fit joystick case; she used ChatGPT to draft and revise her software, testing, design-iteration, conclusion and AI-use sections from the firmware and project records. Claude Code wrote both of the simulations we used to test the controller. Xinrong used ChatGPT for the electrical write-up and schematic drafts, then corrected them against the real wiring. AI suggestions were treated as hypotheses and checked by testing.',
   /* Paraphrase of Ashee's encoder-debug session (report 8.1), not a verbatim transcript. */
   transcript: [
     { who: 'us', text: 'Alignment keeps failing: “rotor did not move”.' },
