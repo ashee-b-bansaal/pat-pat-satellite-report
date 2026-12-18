@@ -47,7 +47,7 @@ export const stats = [
   { value: 4.3, suffix: '°', label: 'worst final error over a six-step angle-mode run, measured on the bench' },
   { value: 59, suffix: '%', label: 'of the time a moving flashlight stayed within ±10° of its front' },
   { value: 33, suffix: '/33', label: 'protocol and control checks passed in the host test' },
-  { value: 2, suffix: '', label: 'Pico 2 W boards: the gamepad remote and the satellite' },
+  { value: 99.6, suffix: '%', label: 'estimated Bluetooth telemetry delivery across 83,738 packets' },
 ]
 
 export const intro = {
@@ -96,7 +96,7 @@ export const design = {
 export const software = [
   {
     id: 'sw-architecture', n: '4.1', tag: 'Firmware', title: 'Two cores, one job each', color: 'cobalt',
-    text: 'Core 0 runs protothreads for the 100 Hz pointing loop, the solar-panel tracker, the face and touch sensor, the wireless link and 10 Hz telemetry. Core 1 drives the wheel motor at 5 kHz and reads the two light sensors, so their slow I²C transactions never delay the motor loop. The excerpt is from the earlier satellite/ prototype, where the roles were split differently.',
+    text: 'Core 0 runs at 100 Hz: it parses commands, combines the gyro rate with the latest light readings, updates the body controller, moves the servos, draws the face and publishes telemetry. Core 1 runs at 5 kHz: it drives GP2 and GP3, staggers the two light-sensor reads and monitors Core 0\'s heartbeat. Each core owns one I²C controller, so an OLED transaction cannot hold the bus the front light sensors need. The excerpt is from the earlier satellite/main.c prototype.',
     file: 'satellite/main.c (earlier prototype) · lines 236–250',
     code: `queue_init(&rx_q, sizeof(rx_item_t), 32);
 critical_section_init(&snap_lock);
@@ -115,7 +115,7 @@ pt_schedule_start;`,
   },
   {
     id: 'sw-wireless', n: '4.7', tag: 'Wireless', title: 'Every packet is checked', color: 'yolk',
-    text: 'The gamepad remote sends 16-byte UDP commands with a session, a sequence number and a CRC. The decoder checks length, magic bytes, protocol version, CRC, command type and range, and every validly decoded command earns a reply with an acceptance or rejection code.',
+    text: 'In the alternative X15 link (REMOTE_ENABLE = 1) the remote Pico sends 16-byte UDP commands with a session, a sequence number and a CRC. The decoder checks length, magic bytes, protocol version, CRC, command type and range, and every validly decoded command earns a reply with an acceptance or rejection code.',
     file: 'common/protocol.c · lines 14–23',
     code: `// Check value: pp_crc16("123456789") == 0x29B1
 uint16_t pp_crc16(const uint8_t *data, size_t len) {
@@ -129,8 +129,8 @@ uint16_t pp_crc16(const uint8_t *data, size_t len) {
 }`,
   },
   {
-    id: 'sw-safety', n: '4.10', tag: 'Safety', title: 'One owner, no replays', color: 'tomato',
-    text: 'The first remote to talk owns the satellite; stale or repeated packets are refused. Manual commands expire after 300 ms: the rate target drops to zero and the wheel unloads gradually rather than cutting power.',
+    id: 'sw-safety', n: '4.7', tag: 'Safety', title: 'One owner, no replays', color: 'tomato',
+    text: 'A first session can take ownership immediately; a different session can take over only after more than 2 s of silence. Duplicates and old sequence numbers are rejected. A manual rate command expires after 300 ms without a new SET_RATE, even if heartbeats continue; the wheel unloads after the timeout, and STOP clears the motor run request.',
     file: 'satellite/control.c · lines 33–53',
     code: `pp_result_t ctl_apply(ctl_t *c, const pp_cmd_msg_t *m, uint64_t now) {
     // 1. Ownership: first remote to talk owns the satellite. A different session
@@ -176,7 +176,7 @@ uint16_t pp_crc16(const uint8_t *data, size_t len) {
   },
   {
     id: 'sw-remote', n: '4.8', tag: 'Remote', title: 'You feel the pat in your hands', color: 'lilac',
-    text: 'The remote: an EasySMX X15 gamepad pairs with the remote Pico over Bluetooth HID (Bluepad32), and the Pico relays commands to the satellite over Wi-Fi. Pending STOP events go first, and a pat on the satellite comes back as a rumble.',
+    text: 'The alternative input path: an EasySMX X15 gamepad pairs with a second Pico over Bluetooth HID (Bluepad32), and that Pico relays commands to the satellite over Wi-Fi. Pending STOP events go first, and a pat on the satellite comes back as a rumble.',
     file: 'remote/main.c · lines 179–183, 290–295',
     code: `if (e & GP_B)      { queue_event(CMD_STOP); manual_active = false; }   // STOP first: it wins
 if (e & GP_Y)      queue_event(CMD_AUTO);
@@ -339,6 +339,8 @@ export const workDistribution = [
     items: [
       'Designed the satellite CAD: frame, drawers, solar-panel mounts, printed axle and stand, and the reaction wheel\'s N20 motor mount and hub.',
       'Chose the parts and the pin map for the satellite electronics.',
+      'Wrote the satellite firmware in satellite_combined/src: reaction-wheel driver, pointing and kick controller, light sensors, solar-panel tracker, self-tests, wireless link and over-the-air update.',
+      'Built the ground station: the Dashboard, Controller, Calibration, Health and Tests pages, calibration storage and the tuning script.',
       'Testing and tuning: measured the gyro sign and scale, the wheel direction and the light-angle sign; ran the light-angle and solar-panel calibrations; measured the bearing stiction and tuned angle mode.',
     ],
   },

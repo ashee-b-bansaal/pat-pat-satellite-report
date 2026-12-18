@@ -134,6 +134,6 @@ p { text-wrap: pretty; }
 /* focus ring stays visible on blue panels */
 .bg-cobalt :focus-visible, .menu :focus-visible { outline-color: var(--yolk); }
 
-.gradebar { margin: 0; padding: 10px clamp(16px, 3vw, 32px); background: var(--ink); color: var(--paper); font: 600 15px/1.4 var(--text); text-align: center; }
+.gradebar { margin: 0; padding: 16px clamp(16px, 3vw, 32px); background: var(--ink); color: var(--paper); font: 600 clamp(17px, 1.6vw, 21px)/1.4 var(--text); text-align: center; }
 .gradebar a { color: var(--yolk); text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
-.gradebar__tip { opacity: .7; }
+.gradebar__tip { opacity: .7; white-space: nowrap; }

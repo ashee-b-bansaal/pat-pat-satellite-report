@@ -125,7 +125,7 @@ export default function PacketLab() {
             <span className="sh__chip"><span className="sh__n">4.7</span>Wireless communication · try it</span>
             <Reveal as="h3" className="display lab__title" text={'Send it\na packet'} />
             <ol className="lab__what">
-              <li><b>What it is.</b> The joystick remote and the satellite are two Pico 2 W boards. The satellite makes its own Wi-Fi network, and every button you press on the remote becomes a 16-byte UDP packet sent to it.</li>
+              <li><b>What it is.</b> Our alternative handheld link: an X15 gamepad pairs with a second Pico 2 W, the satellite makes its own Wi-Fi network, and every button press becomes a 16-byte UDP packet sent to it. (The final turning trials used the browser ground station instead.)</li>
               <li><b>Why it matters.</b> A dropped or garbled packet must never move the wheel. So each packet carries a session, a sequence number and a CRC-16, and the satellite checks length, magic bytes, version, CRC, command and range before it acts, then answers with an 18-byte reply.</li>
               <li><b>Try it.</b> Press the pad below to send commands. Turn on corruption or replay an old packet and the satellite refuses it, with the reason it gives.</li>
             </ol>

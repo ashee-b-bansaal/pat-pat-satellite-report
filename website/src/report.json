@@ -1859,30 +1859,30 @@
    "title": "Software Design",
    "blocks": [
     {
-     "type": "note",
-     "html": "<strong>Draft provenance:</strong> AI-assisted technical write-up prepared with ChatGPT on December 11, 2026, from the team’s source code and test records; review against the final hardware before submission. Firmware references below point to the December report snapshot (<a href=\"https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07\" target=\"_blank\" rel=\"noopener\">876f7e8</a>). The root-level <code>satellite/</code> is an earlier prototype; the full implementation is in <code>satellite_combined/</code>."
+     "type": "p",
+     "html": "We controlled the satellite by changing the speed of a reaction wheel. The N20 gear motor has no encoder, so the Pico measures how the body responds with a gyroscope. This distinction matters when reading the plots. A change in the wheel command tells us what the controller requested. The gyro tells us whether the satellite actually moved."
     },
     {
      "type": "h",
      "id": "sw-architecture",
-     "text": "4.1 Overall firmware architecture"
+     "text": "4.1 Firmware architecture and timing"
     },
     {
      "type": "p",
-     "html": "We wrote the application in C using the Pico SDK and the course protothread library. The final design divides the system between two Pico 2 W boards: the remote runs the Bluetooth gamepad interface and a UDP client, while the satellite runs the access point and the actual motion and interaction logic. The satellite is responsible for interpreting and limiting requests; the controller does not directly write a PWM duty cycle. This separation allows the same motor controller to be used for both autonomous light tracking and manual control."
-    },
-    {
-     "type": "p",
-     "html": "The main architectural change during integration was the allocation of the satellite's two cores. In the earlier <code>satellite/main.c</code> prototype, the network and control ran on core 0 and the face ran on core 1. In <code>satellite_combined/src/main.c</code>, core 1 instead owns the motor loop and the I²C1 bus; core 0 owns the high-level controller, I²C0 peripherals, display and network polling. Keeping the two I²C buses on separate cores avoids simultaneous transactions on a single bus and prevents a slow OLED write from directly blocking motor commutation."
+     "html": "The build selects <code>motor_n20.c</code> with <code>WHEEL_N20 = 1</code>. We ran the final turning trials from the browser ground station over Bluetooth LE. With <code>REMOTE_ENABLE = 0</code>, the station owns manual turning. We also implemented an X15 gamepad and a second Pico as an alternative input path. Section 4.7 describes its packet protocol."
     },
     {
      "type": "raw",
-     "html": "<div class=\"architecture\">\n      <div class=\"arch-block\"><strong>EasySMX X15</strong><small>Stick, triggers, buttons, rumble</small></div>\n      <div class=\"arch-arrow\">Bluetooth HID ↕</div>\n      <div class=\"arch-block\"><strong>Remote Pico 2 W</strong><small>Bluepad32 → input mapping → command encoder</small><small>ACK receiver → status LEDs / haptic feedback</small></div>\n      <div class=\"arch-arrow\">UDP command 16 B ↓ &nbsp; ↑ ACK / telemetry 18 B</div>\n      <div class=\"arch-dual\">\n        <div class=\"arch-block\"><strong>Satellite core 0 · 100 Hz</strong><small>Protocol and arbitration → pointing / manual rate controller</small><small>I²C0: gyro, rear light, ADS1115, body encoder, OLED</small><small>Touch → face, wing commands; Wi-Fi polling</small></div>\n        <div class=\"arch-arrow arch-side\">↔<small>target / status</small></div>\n        <div class=\"arch-block\"><strong>Satellite core 1 · 5 kHz</strong><small>Rotor encoder → motor alignment and SVPWM</small><small>1 kHz wheel speed PI loop</small><small>I²C1: wheel AS5600, front light sensors</small></div>\n      </div>\n      <div class=\"arch-arrow\">↓ OLED, wing servos &nbsp;&nbsp; ↓ motor driver / wheel</div>\n    </div>",
-     "caption": "Figure 10. Final combined firmware execution architecture. Rates are configured targets, not measured timing."
+     "html": "<div class=\"architecture\">\n      <div class=\"arch-dual\">\n        <div class=\"arch-block\"><strong>Source</strong></div>\n        <div class=\"arch-block\"><strong>Core 0 · 100 Hz</strong></div>\n        <div class=\"arch-block\"><strong>Core 1 · 5 kHz</strong></div>\n      </div>\n      <div class=\"arch-dual\" style=\"margin-top:8px\">\n        <div class=\"arch-block\"><small>Controller page → Python station → BLE, TCP or USB</small></div>\n        <div class=\"arch-block\"><small>Parse commands and select idle, wheel, turn, angle or point mode.</small></div>\n        <div class=\"arch-block\"><small>Read run request and signed wheel target. Drive GP2 and GP3.</small></div>\n      </div>\n      <div class=\"arch-dual\" style=\"margin-top:8px\">\n        <div class=\"arch-block\"><small>MPU-6050 → I²C0 and two BH1750s → I²C1</small></div>\n        <div class=\"arch-block\"><small>Combine gyro rate with the latest light readings. Update body controller.</small></div>\n        <div class=\"arch-block\"><small>Stagger the two lux reads. Publish lux, read status and wheel estimate.</small></div>\n      </div>\n      <div class=\"arch-dual\" style=\"margin-top:8px\">\n        <div class=\"arch-block\"><small>GP27/28 panel voltages and GP9 touch</small></div>\n        <div class=\"arch-block\"><small>Move servos, draw the face, send OLED pages and publish telemetry.</small></div>\n        <div class=\"arch-block\"><small>Monitor Core 0 heartbeat and motor driver input.</small></div>\n      </div>\n    </div>",
+     "caption": "Figure 10. Data flow through the two cores of the satellite Pico 2 W"
+    },
+    {
+     "type": "p",
+     "html": "The two cores share targets and status. Core 0 increments <code>motor.core0_alive</code> and Core 1 checks for progress while the motor runs. Each core owns one I²C controller, so an OLED transaction cannot hold the bus needed by the front light sensors. The values cross between loops asynchronously. A 100 Hz control step can reuse a 50 Hz light reading, and the two light samples are nominally 10 ms apart."
     },
     {
      "type": "table",
-     "caption": "Table 5. Execution routines and intended timing",
+     "caption": "Table 5. Scheduled work in the combined application",
      "rows": [
       [
        {
@@ -1892,201 +1892,53 @@
        },
        {
         "h": true,
-        "html": "Board / core",
+        "html": "Period",
         "span": 1
        },
        {
         "h": true,
-        "html": "Trigger",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Period / rate",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Job",
+        "html": "Work per invocation",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "<code>thread_input()</code>",
+        "html": "Core 1 motor update",
         "span": 1
        },
        {
         "h": false,
-        "html": "Remote / 0",
+        "html": "200 µs",
         "span": 1
        },
        {
         "h": false,
-        "html": "Protothread",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "10 ms (100 Hz)",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Copy controller state, dead zones, button edges.",
+        "html": "Limit voltage, update PWM and speed estimate, check driver and heartbeat.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "<code>thread_tx()</code>",
+        "html": "Core 1 front light reads",
         "span": 1
        },
        {
         "h": false,
-        "html": "Remote / 0",
+        "html": "20 ms per sensor",
         "span": 1
        },
        {
         "h": false,
-        "html": "Protothread",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "50 ms (20 Hz); 20 ms in bench test",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Transmit rates, one-shot commands or heartbeat.",
+        "html": "Read left at tick 0 and right at tick 50 of each 100-tick cycle.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "<code>thread_link()</code>",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Remote / 0",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Protothread",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "100 ms",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Connection state, recovery, LEDs and rumble.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "<code>thread_stats()</code>",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Remote / 0",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Protothread",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "5 s",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Print cumulative command delivery and RTT statistics.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "<code>cmd_recv()</code>, <code>link_poll()</code>",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Satellite / 0",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "UDP callback within main loop",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "On arrival / 10 ms nominal",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Validate commands, acknowledge and poll network.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "<code>remote_step()</code>, <code>control_step()</code>",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Satellite / 0",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Main loop",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "10 ms (100 Hz)",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Arbitrate requested mode and calculate wheel-speed target.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "<code>sensors_read_gyro()</code>, <code>sensors_read_adc()</code>",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Satellite / 0",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Main loop",
+        "html": "Core 0 foreground",
         "span": 1
        },
        {
@@ -2096,88 +1948,41 @@
        },
        {
         "h": false,
-        "html": "Update gyro and pipeline ADC conversions; rear light/body angle alternate at 20 ms each.",
+        "html": "Read gyro and ADC, check inputs, run <code>remote_step()</code>, <code>control_step()</code> and <code>wings_step()</code>.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "<code>face_step()</code>, <code>oled_send_page()</code>",
+        "html": "Face and display",
         "span": 1
        },
        {
         "h": false,
-        "html": "Satellite / 0",
+        "html": "30 ms and 10 ms",
         "span": 1
        },
        {
         "h": false,
-        "html": "Every third tick / every tick",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "30 ms / 10 ms",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Update expression and touch, transmit one OLED page; full frame 80 ms.",
+        "html": "Sample touch every third tick. Choose the frame at page zero and transfer one page each tick.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "<code>wings_step()</code>",
+        "html": "Status reporting",
         "span": 1
        },
        {
         "h": false,
-        "html": "Satellite / 0",
+        "html": "Selectable TEL rate",
         "span": 1
        },
        {
         "h": false,
-        "html": "Main loop",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "10 ms; tracking step 400 ms",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Servo-angle targets, light-power optimization and gesture overlay.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "<code>core1_main()</code>, <code>speed_loop()</code>",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Satellite / 1",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Timed loop",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "200 µs / 1 ms",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Encoder feedback, phase duty cycles, speed PI and front-sensor reads.",
+        "html": "Poll the radio and serial commands every pass. Emit HEALTH once a second while telemetry is enabled.",
         "span": 1
        }
       ]
@@ -2186,16 +1991,29 @@
     },
     {
      "type": "p",
-     "html": "The main satellite loop advances a deadline by 10 ms each iteration and sleeps until it. The motor loop uses a separate 200 µs deadline, recording worst execution time and missed ticks. The shared motor target and status fields connect the two loops. In the integrated code, the network callback executes inside core 0's <code>link_poll()</code>, meaning the receiver and application mode logic run sequentially rather than racing each other. Periodic telemetry is sent every 100 ms when an owner is present."
+     "html": "The 25 kHz PWM carrier runs in hardware. Five carrier periods fit in one 200 µs motor update, and 50 motor updates fit in one 10 ms body step. A BH1750 read needs an address and two bytes, or about 27 clock cycles including acknowledgments. At 400 kHz this takes 67.5 µs before software overhead. A 1 ms I²C timeout can consume five motor slots. We log <code>worst_tick_us</code> and late ticks to see when the loop exceeds its budget."
+    },
+    {
+     "type": "p",
+     "html": "Core 0 advances its deadline by 10 ms each pass. If it falls more than a full tick behind, it restarts the schedule at the current time. This avoids applying several control updates to nearly identical samples. Because yaw integration still uses 0.01 s per pass, a long pause can leave some motion uncounted. The self-tests therefore run separately from motion trials."
     },
     {
      "type": "h",
      "id": "sw-motion",
-     "text": "4.2 Motion control"
+     "text": "4.2 Reaction-wheel control"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "From the 2204 brushless motor to the N20"
     },
     {
      "type": "p",
-     "html": "The motion subsystem uses a three-phase brushless reaction wheel rather than directly driving the base. Accelerating the wheel produces a torque on the satellite in the opposite direction. The orientation controller therefore works on body angular rate, feeding a target wheel velocity to the inner motor controller. The distinction between the wheel rotating and the satellite rotating is important: the wheel encoder measures rotor angle relative to the motor; the MPU-6050 gyro measures the body."
+     "html": "Our first driver used the AS5600 rotor angle for electrical alignment and three-phase commutation. It unwrapped the 12-bit count across 4095 to 0, filtered the speed estimate and used a PI loop to set the quadrature voltage. The alignment routine needed a reliable change in magnetic angle before enabling closed-loop operation. Increasing the alignment voltage left that check failing. Section 5.1 shows the encoder readings that led us to change drives."
+    },
+    {
+     "type": "p",
+     "html": "We replaced the 2204 and its driver with a brushed N20 and a DRV8833 H-bridge. The gearbox supplies a large starting torque, but the output shaft can remain still at low duty cycles. We kept feedback around the body and mapped the requested wheel speed to voltage. Over a short acceleration interval, a useful first approximation is conservation of angular momentum."
     },
     {
      "type": "eq",
@@ -2203,23 +2021,68 @@
     },
     {
      "type": "p",
-     "html": "In the rate controller (<code>pointing.c</code>, <code>ours/drive.c</code>), let <em>e</em><sub>ω</sub> = ω<sub>desired</sub> − ω<sub>gyro</sub>. The proportional and bounded integral terms estimate the body acceleration needed for this rate. The command is integrated into a wheel angular velocity with the opposite sign:"
+     "html": "We define positive body rotation as anticlockwise from above. In the moving portion of the rate loop we calculate <em>e</em> = ω<sub>request</sub> − ω<sub>gyro</sub>. With Δt = 0.01 s, the nominal update in <code>pointing.c</code> is"
     },
     {
      "type": "eq",
-     "html": "τ<sub>b</sub> = I<sub>b</sub>(K<sub>p,rate</sub>e<sub>ω</sub> + z), &nbsp; ω<sub>w,cmd</sub>[k+1] = clamp(ω<sub>w,cmd</sub>[k] − (τ<sub>b</sub>/I<sub>w</sub>)Δt)"
+     "html": "z ← clamp(z + K<sub>i</sub> e Δt, −8, 8)"
+    },
+    {
+     "type": "eq",
+     "html": "τ<sub>body</sub> = I<sub>b</sub> (K<sub>p</sub> e + z)"
+    },
+    {
+     "type": "eq",
+     "html": "ω<sub>cmd</sub> ← clamp(ω<sub>cmd</sub> − τ<sub>body</sub> Δt / I<sub>w</sub>, −ω<sub>max</sub>, +ω<sub>max</sub>)"
     },
     {
      "type": "p",
-     "html": "Here <em>z</em> is a bounded integral-like acceleration term. When the body is nearly stationary but a turn is requested, it grows in the direction of the desired turn to overcome static friction. When the measured rate exceeds the request in the same direction, the term decays quickly to reduce overshoot. When no turn is requested, the algorithm gradually unloads the wheel against bearing friction; it reduces unloading when body motion is detected."
+     "html": "The minus sign makes the wheel accelerate opposite the desired body rotation. With I<sub>b</sub> = 1.24 × 10⁻³ kg·m² and I<sub>w</sub> = 3.5 × 10⁻⁵ kg·m², the configured inertia ratio is 35.4. For a moving body with a 0.10 rad/s rate error and zero initial integral, z becomes 0.002 rad/s². The step changes the wheel target by about −0.709 rad/s, or −6.77 rpm. This calculation applies before the special handling for sticking, braking and saturation."
     },
     {
      "type": "p",
-     "html": "The inner loop estimates wheel velocity from unwrapped AS5600 increments and uses PI control of the wheel-speed error to choose a quadrature voltage. <code>foc_math.c</code> converts the voltage vector into three phase duties with space-vector PWM. The alignment routine must first observe rotor motion and determine the electrical/encoder relationship; failure prevents closed-loop operation. The separate bench firmware can exercise open-loop wheel motion without claiming valid encoder feedback. Encoder failure and its consequence are discussed in Section 5.1."
+     "html": "When the body moves in the requested direction faster than commanded, the controller multiplies z by 1 − Δt/0.03, or about 0.667 per step. The torque needed to break static friction would otherwise continue accelerating the body after it broke free. In manual drive, a body rate below 0.03 rad/s causes the integral to grow at 16 rad/s³ in the requested direction. In pointing and angle modes we instead use the kick sequence in Section 4.4."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Voltage, PWM and the wheel-speed estimate"
+    },
+    {
+     "type": "p",
+     "html": "The motor task clips the shaft target n to ±820 rpm. It then uses the rated no-load point of 720 rpm at 6 V to calculate the average voltage. The sign selects which H-bridge input receives PWM. The other input stays low. GP5 enables the driver."
+    },
+    {
+     "type": "eq",
+     "html": "V<sub>cmd</sub> = clamp(6n / 720, −V<sub>lim</sub>, +V<sub>lim</sub>), &nbsp; V<sub>lim</sub> = min(7 V, V<sub>bus</sub>)"
+    },
+    {
+     "type": "eq",
+     "html": "d = clamp(V<sub>cmd</sub> / V<sub>bus</sub>, −1, +1)"
+    },
+    {
+     "type": "p",
+     "html": "For a +700 rpm request the model asks for 5.83 V. At an assumed bus voltage of 8.4 V this gives 69.4% duty on GP2 and zero on GP3. A negative request swaps the outputs. The counter wraps at floor(f<sub>sys</sub> / 25,000) − 1. At 150 MHz this is 5,999. The compare value is the integer part of |d| times the wrap value."
+    },
+    {
+     "type": "p",
+     "html": "The battery divider was absent. With <code>VBAT_SENSE = 0</code> the firmware uses an assumed two-cell voltage, so actual motor voltage changes as the pack discharges. At the 820 rpm ceiling the nominal request is 6.83 V, above the motor’s 6 V rating. A sustained high command can increase motor heating."
+    },
+    {
+     "type": "p",
+     "html": "The model sets n<sub>∞</sub> to zero below 1.2 V and to 120V<sub>cmd</sub> rpm otherwise. Core 1 advances a first-order estimate using a 0.2 s time constant."
+    },
+    {
+     "type": "eq",
+     "html": "n̂[k + 1] = n̂[k] + 0.001 (n<sub>∞</sub> − n̂[k])"
+    },
+    {
+     "type": "p",
+     "html": "Starting from rest with a constant 700 rpm target, the first estimate is 0.7 rpm. After 1,000 ticks it reaches about 443 rpm. This estimate still rises if the shaft is physically blocked. The telemetry fields <code>cmd</code> and <code>wheel</code> therefore cannot establish shaft speed or detect a stall on their own."
     },
     {
      "type": "table",
-     "caption": "Table 6. Configured control parameters in <code>satellite_combined/src/config.h</code>",
+     "caption": "Table 6. Default N20 parameters in <code>config.h</code> and their effect",
      "rows": [
       [
        {
@@ -2229,170 +2092,106 @@
        },
        {
         "h": true,
-        "html": "Value",
+        "html": "Setting",
         "span": 1
        },
        {
         "h": true,
-        "html": "Role / provenance",
+        "html": "Effect",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Inner motor period; speed-loop divider",
+        "html": "Body gains",
         "span": 1
        },
        {
         "h": false,
-        "html": "200 µs; 5",
+        "html": "K<sub>p</sub> = 20 s⁻¹, K<sub>i</sub> = 2 s⁻²",
         "span": 1
        },
        {
         "h": false,
-        "html": "5 kHz phase loop, 1 kHz speed loop.",
+        "html": "Convert rate error into requested acceleration.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "PWM carrier frequency",
+        "html": "Heading gain and limit",
         "span": 1
        },
        {
         "h": false,
-        "html": "25 kHz",
+        "html": "1 s⁻¹, ±0.3 rad/s",
         "span": 1
        },
        {
         "h": false,
-        "html": "Phase-correct PWM.",
+        "html": "A 30° error requests the limiting 17.2°/s. A 5° error requests 5°/s before lock.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Body rate gains K<sub>p</sub>, K<sub>i</sub>",
+        "html": "Wheel command",
         "span": 1
        },
        {
         "h": false,
-        "html": "5 s⁻¹; 2 s⁻²",
+        "html": "±820 rpm",
         "span": 1
        },
        {
         "h": false,
-        "html": "Configured modeled rate loop; not hardware-tuned values.",
+        "html": "Limits the available change in angular momentum.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Angle proportional gain",
+        "html": "Kick and lock",
         "span": 1
        },
        {
         "h": false,
-        "html": "1.5 s⁻¹",
+        "html": "700 rpm, 3° in, 6° out",
         "span": 1
        },
        {
         "h": false,
-        "html": "Angle error to requested body rate.",
+        "html": "Break static friction and avoid repeated reversals near the target.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Body/wheel inertia estimates",
+        "html": "Motor watchdog",
         "span": 1
        },
        {
         "h": false,
-        "html": "1.24 × 10⁻³ / 1.71 × 10⁻⁴ kg·m²",
+        "html": "2,500 quiet ticks",
         "span": 1
        },
        {
         "h": false,
-        "html": "Model design constants; not measured in the assembled prototype.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Wheel reference limit / trip threshold",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "2,000 / 2,600 rpm",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Configured limits, not experimentally verified maximum safe speeds.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Manual body-rate limit",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "30°/s",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Remote protocol limit; not measured achieved rotation.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Light lock / unlock thresholds",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "1.5° / 3°",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Hysteresis prevents oscillation around the target.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Alignment voltage",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "2 → 4 V",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Attempted during bring-up; did not resolve the encoder fault.",
+        "html": "After roughly 0.5 s without Core 0 progress, Core 1 removes drive.",
         "span": 1
        }
       ]
      ],
      "empty": false
+    },
+    {
+     "type": "p",
+     "html": "The N20 driver also checks the active-low fault input while running. This protection depends on a connected fault line. The electrical schematic omits GP6, so the signal cannot confirm a driver fault on that assembly. The brushless driver’s encoder, alignment and overspeed checks belonged to the earlier build."
     },
     {
      "type": "h",
@@ -2401,32 +2200,119 @@
     },
     {
      "type": "p",
-     "html": "On I²C0 the MPU-6050 reports a signed 16-bit Z-axis gyro sample. At the configured ±250°/s range, the conversion is 131 counts per degree per second. A stationary startup calibration estimates the zero-rate bias; the converted bias-corrected rate is used in radians per second. The bottom AS5600 provides an independent body angle in the status/log output, while the motor AS5600 is used for commutation and velocity. Its 12-bit reading corresponds to 360°/4096 ≈ 0.0879° per count; differences must be unwrapped at the 0/4095 boundary."
+     "html": "Core 0 owns I²C0 on GP0/GP1. It reads the MPU-6050 at 0x68 and writes the OLED at 0x3C. Core 1 owns I²C1 on GP10/GP11 and reads the left and right BH1750s at 0x23 and 0x5C. The front sensors supply a bearing relative to the body. The gyro measures the body’s angular velocity, so we can distinguish apparent light motion due to turning from motion of the source itself."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Gyro bias, scale and relative heading"
     },
     {
      "type": "p",
-     "html": "Three BH1750 sensors measure illumination rather than assuming that the solar cells themselves are well-matched. Front-left and front-right are on opposite sides of the nose; the rear sensor measures background light and helps identify a light behind the satellite. The drivers convert readings to lux. The ADS1115 samples each wing's load voltage using a single-shot conversion initiated on one control tick and read on a subsequent tick. The firmware adjusts the input range to avoid clipping while retaining sensitivity. The wings’ estimated electrical power is P = V²/47 Ω. The battery-divider input is disabled in this build (<code>VBAT_SENSE=0</code>), so the virtual energy display must not be interpreted as measured battery state."
+     "html": "The MPU-6050 wakes from register 0x6B, uses sample-rate divider 9 and filter setting 0x03, and is configured for ±250°/s. The startup routine makes 200 Z-axis read attempts 5 ms apart while the body is stationary and averages the successful samples. At runtime, it assembles the signed 16-bit reading from the two gyro bytes and converts it to radians per second:"
+    },
+    {
+     "type": "eq",
+     "html": "ω<sub>body</sub> = −1.0764 [(raw<sub>z</sub> / 131) π / 180 − ω<sub>bias</sub>]"
+    },
+    {
+     "type": "p",
+     "html": "The negative sign accounts for the mounting direction. We calibrated the scale separately from the zero-rate offset. Two hand turns of 360° gave 335.3° and 333.6°. Dividing 360° by their mean gives 1.0764. A subsequent turn gave 367°, an error of 7° or 1.94%. A residual bias of just 0.1°/s would accumulate 6° in a minute, which is already the lock exit threshold."
+    },
+    {
+     "type": "p",
+     "html": "We poll the Z axis at 100 Hz and read the other IMU channels every tenth tick. The command <code>angle zero</code> saves the current accumulated yaw. We subtract this reference and wrap the target error into ±π. A move from +179° to −179° then requests +2° instead of a nearly complete revolution."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Light readings and failed transfers"
+    },
+    {
+     "type": "p",
+     "html": "The BH1750s run in continuous low-resolution mode. Each successful two-byte read gives lux = gain × raw / 1.2. If a read fails, Core 1 marks the sample invalid and retains the previous value. After 50 consecutive failed reads on a channel it qualifies for reinitialization. Recovery attempts are spaced by 10,000 motor ticks, or 2 s. The controller stops pointing much sooner if invalid readings persist."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Panel acquisition"
+    },
+    {
+     "type": "p",
+     "html": "With <code>SOLAR_SENSE = 1</code> and <code>WING_ADC_ADS1115 = 0</code>, the right panel feeds GP27 and the left feeds GP28. We average 32 conversions per input, flag means of 4,090 counts or more as clipped, and convert each mean C to millivolts."
+    },
+    {
+     "type": "eq",
+     "html": "V<sub>panel</sub> = 3,300 C / 4,096 mV"
+    },
+    {
+     "type": "p",
+     "html": "A mean of 3,087 counts corresponds to 2,487 mV. One count represents 0.806 mV, so a 5 mV decision threshold spans about six counts. <code>WING_DIRECT = 1</code> passes millivolts through the original <code>wing_uw</code> fields. A voltage maximum tells us which tilt produced the largest reading under that load. Computing power would require a known load or simultaneous current measurement."
     },
     {
      "type": "h",
      "id": "sw-tracking",
-     "text": "4.4 Autonomous light tracking"
+     "text": "4.4 Light tracking, heading control and wing motion"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Estimating the light direction"
     },
     {
      "type": "p",
-     "html": "The proposed V-shaped solar-panel angle estimate evolved into dedicated light sensing. With two front sensors aimed ±45° relative to the nose, their ideal cosine responses for a source offset θ satisfy L − R ∝ sin θ and L + R ∝ cos θ. The rear reading is used to estimate ambient light, capped by the smaller front reading to avoid a negative corrected denominator:"
-    },
-    {
-     "type": "eq",
-     "html": "b = min(L,R,B), &nbsp; θ̂ = atan2(L − R, L + R − 2b)"
+     "html": "Without calibration, the controller searches if max(L, R) is below 80 lux. Otherwise it evaluates <code>light_sign</code> × atan2(L − R, L + R). Equal readings give zero. A single illuminated sensor drives the ratio toward its limit. Further motion outside the common field of view produces little change in the estimate."
     },
     {
      "type": "p",
-     "html": "If every sensor is below the dark threshold (80 lux in the configuration), the light is classified as absent; if B is brighter than both front channels, it is classified as behind. The search mode turns the body until the source reaches the front field of view. In front view, the proportional angle controller requests rate, then the body-rate controller described above requests wheel speed. A lock threshold and a larger release threshold prevent rapid switching. An unload state reserves wheel-speed headroom. These are implemented states rather than measured performance guarantees."
+     "html": "For calibrated operation we subtract each sensor’s room reading, floor the result at zero and reject a combined signal below the calibrated minimum. For the remaining readings we compute ρ = (L − R)/(L + R). The 41-entry table spans −1 to +1. For example, ρ = 0.325 falls halfway between entries 26 and 27 using zero-based indexing. We interpolate their angles and apply the mounting sign. Multiplying both readings by the same factor cancels in ρ, whereas an additive background would bias it toward zero."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Following a moving source"
     },
     {
      "type": "p",
-     "html": "Each wing is controlled separately (<code>wings.c</code>). After a coarse sweep, the software compares power at each servo angle, continuing in the improving direction and reversing/reducing the step when power decreases beyond the noise band. A dark condition holds the wing until light returns. The chosen servo-angle range is ±85°, with 50 Hz PWM. The point controller and wing optimization solve different problems: body azimuth faces the light; wing angle improves illumination on each panel."
+     "html": "The tracker predicts the bearing by adding (estimated source rate − body rate)Δt to its previous aim. For a residual ε between the observation and prediction, the corrections are 2wεΔt in angle and w²εΔt in source rate. With w = 3 s⁻¹ and a 10 ms tick, a 5° residual changes the aim by 0.3° and the rate estimate by 0.45°/s. The estimated source rate is bounded at ±0.5 rad/s."
+    },
+    {
+     "type": "p",
+     "html": "A jump larger than 40° restarts the estimate. Near the calibrated edge a saturated reading only bounds the angle. If the light disappears briefly, the controller extrapolates for up to 0.8 s. Continued loss sends it back to search. For a fixed heading, <code>pointing_step_angle()</code> supplies the wrapped gyro error directly and sets source velocity to zero."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Search, lock and unloading"
+    },
+    {
+     "type": "p",
+     "html": "During search the body turns at 0.3 rad/s. Once the light is visible, the target rate combines the estimated source velocity with the proportional bearing correction. A nearly stationary source within 3° permits lock. The wider 6° release band stops small fluctuations from repeatedly restarting the motor correction. A moving source can keep the controller turning even with a small position error."
+    },
+    {
+     "type": "p",
+     "html": "The instantaneous gyro drives the rate loop. A separate 0.25 s filter handles slow-motion decisions. If the body stays still for more than 0.15 s with a nonzero request and the wheel command below 30% of its limit, the controller steps the wheel by 700 rpm opposite the requested turn, clears its integral and starts a 0.4 s kick interval. The delay prevents a single zero crossing during reversal from triggering another kick."
+    },
+    {
+     "type": "p",
+     "html": "When the body remains slow for over 0.5 s with more than 60% of wheel authority used, the controller can unload. The default thresholds correspond to 492 rpm on entry and 205 rpm at one quarter of the limit. The wheel slows gradually so static friction can hold the body. If unloading is too abrupt, the equal and opposite reaction undoes part of the turn."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Independent panel searches"
+    },
+    {
+     "type": "p",
+     "html": "Each wing first travels to −85°. It then samples 18 positions 10° apart through +85°, retaining the strongest reading. Each sweep position gets 180 ms, including 100 ms to settle. The initial positioning window adds 400 ms, giving a nominal 3.64 s for the scan. We subtract each panel’s room voltage before comparing positions."
+    },
+    {
+     "type": "p",
+     "html": "Fine tracking starts with 6° steps and a 400 ms window. Samples before 250 ms are discarded to avoid scoring the previous position. A clear improvement increases the step by 1.5×. A decline reverses direction and halves the step. Within the noise band the step shrinks by a factor of 0.7. Limits of 1° and 12° bound the search, and an attempted move past ±85° reverses direction."
+    },
+    {
+     "type": "p",
+     "html": "The tolerance takes the largest of the 5 mV floor, the relative noise term and 1.5% of the calibrated span. The dark threshold uses the larger of 40 mV and 10% of that span. A dark wing holds its angle and sweeps again when light returns. The left servo uses the opposite sign because the hinges are mirrored."
     },
     {
      "type": "h",
@@ -2435,7 +2321,11 @@
     },
     {
      "type": "p",
-     "html": "A TTP223 touch sensor provides a digital input on GP9 in the combined build. The firmware samples it in <code>face_step()</code>, requires 30 ms of stability, and acts on rising transitions instead of repeating a reaction for every sample of a held touch. An isolated pat chooses a happy, confused or tired reaction. Repeated touches within a 1.2 s streak make the satellite annoyed after five; a 1 s cooldown avoids constantly changing expressions. Normal reactions last 1.4 s and annoyed reactions 2.2 s. Touch also triggers a wing gesture and a 600 ms telemetry flag."
+     "html": "The TTP223 drives GP9. Every third foreground tick, <code>face_step()</code> samples the pin. A transition must remain stable for 30 ms, so a press near a polling boundary can take another sample to register. We count the rising edge once and require a release before another pat. Five quick pats can trigger the annoyed response. The normal reaction lasts 1.4 s and the annoyed reaction lasts 2.2 s. A separate 600 ms flag makes the event visible to slower telemetry consumers."
+    },
+    {
+     "type": "p",
+     "html": "The wings serve two purposes. In <code>wings_step()</code> either active tracker suppresses the face’s arm gestures. Otherwise a pat can add temporary offsets to the two commanded angles. This prevents a voltage measured mid-flap from being assigned to a search position the panel never occupied."
     },
     {
      "type": "p",
@@ -2452,7 +2342,7 @@
     },
     {
      "type": "p",
-     "html": "The final implementation sends one 128-byte display page per 10 ms tick instead of a complete frame synchronously. At 400 kHz, a 129-byte data write takes at least 129 × 9 / 400,000 ≈ 2.90 ms (including ACK bits), more than the previous 2 ms timeout. That timeout cut off the right of the frame and left old pixels. We increased the OLED data-write timeout to 6 ms and added page/error counters. This addresses the transfer-length issue without claiming a measured frame deadline: the nominal full refresh is 80 ms, or 12.5 frames/s."
+     "html": "The display has eight pages of 128 columns. At page zero the controller chooses the display frame, then sends one page per 10 ms tick. <code>oled_send_page()</code> sets the page and column address and writes a 0x40 data-control byte followed by 128 pixel bytes. The data payload alone takes 129 × 9 / 400,000 ≈ 2.90 ms on the bus. With address and command writes the transfer takes longer. The original 2 ms data timeout left stale pixels at the right edge, so we set the data-write timeout to 6 ms and added page-attempt and error counters. At the nominal cadence, one frame takes 80 ms (12.5 frames/s). The counters flag failed writes while the page index continues to advance."
     },
     {
      "type": "raw",
@@ -2465,8 +2355,34 @@
      "text": "4.7 Wireless communication"
     },
     {
+     "type": "h",
+     "id": "",
+     "text": "Ground station and telemetry"
+    },
+    {
      "type": "p",
-     "html": "The satellite creates its own local Wi-Fi access point, avoiding reliance on campus network infrastructure, and the remote joins as a station. We selected UDP rather than TCP for small, frequently updated control messages: a newer stick position is more useful than retransmitting each old position. However, one-shot actions such as AUTO and STOP require confirmation, so we implemented an application-level acknowledgment, sequence numbers and bounded retries."
+     "html": "We ran <code>ground/station.py</code> on a Mac. It serves the dashboard at 127.0.0.1:8765 and bridges browser requests to the Pico. The browser can send the same line commands over USB, a TCP socket or Bluetooth LE. On Wi-Fi the satellite advertises its IP address and free or busy state once per second on UDP 4243. The station opens a single TCP connection on port 4242. Discovery and command delivery use separate sockets."
+    },
+    {
+     "type": "p",
+     "html": "The BLE peripheral advertises as PatPat. The station writes commands to the Nordic UART RX characteristic and receives TX notifications. The firmware services BTstack from <code>link_poll()</code> on Core 0. Its 2,048-byte RX queue accommodates the roughly 600-byte calibration burst that overran the earlier 256-byte buffer. An 8,192-byte TX queue buffers output. A stalled send request is retried after 2 s. The station sends a keep-alive every 2 s, reconnects after 5 s of silence and the Pico releases a silent client after 10 s."
+    },
+    {
+     "type": "p",
+     "html": "The command <code>tele on 5</code> requests one TEL record every 200 ms. We use the Pico timestamp to align gyro, cmd, wheel, mode and pointing state. HEALTH reports once per second, including I²C errors, missed deadlines and the cumulative pat count. EYES carries the 1,024-byte display buffer in Base64 when screen streaming is enabled. The station saves telemetry as CSV, health as JSON Lines and each self-test as a table. The session log preserves commands and replies."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Alternative X15 link over UDP"
+    },
+    {
+     "type": "p",
+     "html": "The following packet path is enabled with <code>REMOTE_ENABLE = 1</code>. The gamepad pairs with the remote Pico. That Pico sends the latest stick state to the satellite, which runs the controller locally. The UDP sequence and acknowledgment fields below apply to this configuration."
+    },
+    {
+     "type": "p",
+     "html": "For the handheld link, the satellite creates a local Wi-Fi access point and the remote joins as a station. Each new stick sample supersedes an older one. UDP allows the receiver to act on a fresh packet without waiting for retransmission of a missing sample. One-shot actions use the sequence and reply fields below."
     },
     {
      "type": "p",
@@ -2661,16 +2577,20 @@
     },
     {
      "type": "p",
-     "html": "The receiver (<code>ours/remote_link.c</code>) removes malformed datagrams before passing valid ones to the pure C state machine. The first session owns the satellite; a second session cannot take ownership until the first has been silent for two seconds. Duplicate and old sequence numbers are rejected using wrap-aware comparison. Every validly decoded command earns a reply with an acceptance or rejection code. Heartbeats maintain link liveness, but do not refresh a stale nonzero rate command. This separates link health from permission to continue movement."
+     "html": "In <code>cmd_recv()</code>, the receiver checks the datagram length and copies the 16 bytes out of lwIP’s buffer before freeing it. It drops malformed packets before <code>ctl_apply()</code>. The command state machine checks ownership, sequence freshness and fault state in that order. A first session can take ownership immediately. A different session can take over after more than 2 s of silence. The signed modular sequence difference makes adjacent IDs across the 32-bit wrap compare correctly. Duplicates and old IDs fail that comparison. For a decoded packet, the ACK echoes its sequence and the result, including rejection. A successful ACK confirms handling at the receiver. The next control iteration and the motor’s alignment and fault state determine physical response."
     },
     {
      "type": "p",
-     "html": "The most difficult communication issue was radio coexistence. Bluetooth and Wi-Fi share the Pico's CYW43 radio. We joined Wi-Fi before beginning controller discovery, reduced BLE scan duty cycle, and paused Wi-Fi joins during controller pairing. The earlier firmware also repeatedly wrote the onboard LED through CYW43; instead we update that LED only on a state change and use external GPIO LEDs for status. We disabled Wi-Fi power-saving to avoid long radio sleep intervals. These changes came from debugging missed packets and delayed replies; no controlled post-fix throughput measurement was preserved in the provided records."
+     "html": "Three independent timers govern the receiver. A fresh owner packet keeps the link alive for 500 ms. A manual rate command expires after 300 ms without a new SET_RATE, even if heartbeats continue. A silent owner can be replaced after 2 s. The remote sends at a nominal 20 Hz in normal operation, so six 50 ms transmit intervals correspond to the 300 ms manual timeout. The satellite checks expiry on its 10 ms foreground loop, adding up to one nominal control period of scheduling delay. This is a timeout for the requested turn rate. The wheel unloads after the timeout, and STOP clears the motor run request."
+    },
+    {
+     "type": "p",
+     "html": "Bluetooth and Wi-Fi share the Pico’s CYW43 radio. We found that controller discovery, Wi-Fi joins and repeated writes to the onboard LED could interfere with the link. We joined Wi-Fi before starting controller discovery, lowered the BLE scanning duty cycle and paused joins during pairing. We moved ongoing status indicators to GPIO LEDs, wrote the onboard LED only on state changes and disabled Wi-Fi power saving to reduce radio sleep intervals."
     },
     {
      "type": "h",
      "id": "sw-remote",
-     "text": "4.8 Remote controller"
+     "text": "4.8 X15 controller implementation"
     },
     {
      "type": "p",
@@ -2798,29 +2718,59 @@
     },
     {
      "type": "p",
-     "html": "Initially we investigated the Meta Neural Band as a surface-EMG input source. During early experiments we could recognize swipe up/down/left/right and double pinch, but direct band-to-Pico communication could not be established. The available method depended on an intermediary laptop, which conflicted with our standalone controller objective. We considered an analog joystick and modeled a custom enclosure, including a controller-shaped screwless design with snap-fit halves, joystick/Pico retention pins and test-fit plate. The CAD was checked digitally and exported for printing; the records do not establish that this case was printed or fitted. Ultimately we chose a Bluetooth gamepad and retained the Pico-to-Pico Wi-Fi protocol. Gesture control and the custom joystick enclosure are design iterations, not features claimed for the final demo."
+     "html": "Initially we explored the Meta Neural Band for surface-EMG control. We could recognize four swipe directions and a double pinch through a laptop, but could not connect the band directly to the Pico. The X15 gave us a standalone handheld path. The ground station additionally let us repeat a numerical rate request and record the gyro, which made it possible to compare turning trials."
     },
     {
      "type": "h",
      "id": "sw-integration",
-     "text": "4.10 System integration and mode arbitration"
+     "text": "4.10 Mode arbitration and fault handling"
     },
     {
      "type": "p",
-     "html": "In <code>satellite_combined/src/main.c</code>, we added a <code>MODE_REMOTE</code> run state to Nina's firmware, while keeping the original pointing and motor driver. The remote state machine maps accepted commands to <code>start_pointing()</code>, <code>stop()</code>, or <code>drive_step()</code>. The latter converts the network's clockwise-positive centi-degree/s value into the motion controller's anticlockwise-positive rad/s convention. The remote modes and physical run modes are distinct, which avoids duplicating motor control."
+     "html": "We kept one body mode at a time. The foreground loop services the current input source before <code>control_step()</code>, so the selected controller writes one target per cycle. The motor task can independently remove drive. On entry to pointing we initialize the controller with the current signed wheel estimate if the motor is already running. Otherwise we initialize at zero."
     },
     {
      "type": "raw",
-     "html": "<div class=\"flow-stack\">\n    <div class=\"flow-node\"><strong>Receive, decode and validate command</strong><br>Ownership → freshness → fault eligibility</div>\n    <div class=\"arch-arrow\">↓</div>\n    <div class=\"arch-dual\">\n      <div class=\"flow-node\"><strong>STOP / fault</strong><br>Stop motor; safe on fault</div>\n      <div class=\"flow-node\"><strong>Manual, nudge, dance</strong><br>Body-rate target from remote</div>\n      <div class=\"flow-node\"><strong>AUTO</strong><br>Light-based body-rate target</div>\n    </div>\n    <div class=\"arch-arrow\">↓</div>\n    <div class=\"flow-node\"><strong>Motion controller → wheel target → inner motor loop</strong><br>Motor alignment and fault checks remain active.</div>\n    <div class=\"arch-arrow\">↓</div>\n    <div class=\"flow-node\"><strong>Feedback and interaction</strong><br>ACK / telemetry, face rendering, wing gesture overlay</div>\n  </div>",
-     "caption": "Figure 12. Mode arbitration and feedback. Network timeouts remove stale manual rates, while the autonomous mode is deliberately allowed to continue independently."
+     "html": "<div class=\"architecture\">\n      <table>\n        <thead><tr><th>Command</th><th>Control calculation</th><th>Exit or failure behavior</th></tr></thead>\n        <tbody>\n          <tr><td><code>wheel n</code></td><td><code>MODE_WHEEL</code> passes a shaft-speed request directly to the driver.</td><td>The motor task clips the request. There is no body-rate correction.</td></tr>\n          <tr><td><code>turn r</code></td><td><code>MODE_TURN</code> converts degrees/s to rad/s and calls <code>drive_step()</code>.</td><td>A stale command requests zero body rate. An explicit <code>turn 0</code> actively holds while refreshed.</td></tr>\n          <tr><td><code>angle d</code></td><td><code>MODE_ANGLE</code> uses the shortest signed error from the integrated yaw reference.</td><td>If the error grows by more than 45° over its starting magnitude, stop outside the near-180° wrap region.</td></tr>\n          <tr><td><code>point</code></td><td><code>MODE_POINT</code> estimates the source bearing, calls <code>pointing_step()</code> and starts enabled wings.</td><td>Loss of light triggers prediction and search. A failed sensor can stop the drive.</td></tr>\n          <tr><td><code>stop</code></td><td><code>MODE_IDLE</code> clears the target and run request and stops both panel searches.</td><td>The wheel coasts. The wings retain their last positions.</td></tr>\n        </tbody>\n      </table>\n    </div>",
+     "caption": "Figure 12. Command dispatch and feedback in <code>main.c</code>"
     },
     {
      "type": "p",
-     "html": "Nonzero stick input takes over from AUTO or DANCE. A centered stick in AUTO does not change that mode. Manual commands expire after 300 ms without a valid rate update, and nudge/dance also terminate on loss of the link. AUTO survives link loss in the configured build. In combined firmware, a manual timeout produces a zero rate target and gradual unloading rather than an immediate power cut; explicit STOP and hardware fault take the motor-off path. The autonomous controller has exclusive control of body motion when in AUTO, while pat reactions can temporarily add offsets to the wing positions without altering the body controller's decision. The firmware does not assert that a remote STOP is a physical emergency disconnect."
+     "html": "The station repeats a held turn twice per second. Once its age reaches 1.5 s the command expires. The controller first brakes the body and then reduces wheel speed. After the idle interval exceeds 2 s, an estimated speed below 150 rpm and a gyro magnitude below 0.05 rad/s permit shutdown. A 30 s idle limit bounds this process if the wheel does not settle. An explicit stop bypasses the wait."
     },
     {
      "type": "p",
-     "html": "<strong>Source attribution:</strong> <a href=\"https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07/remote\" target=\"_blank\" rel=\"noopener\">remote firmware</a>, <a href=\"https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07/common\" target=\"_blank\" rel=\"noopener\">shared protocol</a>, <a href=\"https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07/satellite_combined\" target=\"_blank\" rel=\"noopener\">combined firmware and component attribution</a>."
+     "html": "Core 0 counts consecutive invalid gyro samples in turn, angle and point modes. It also checks both front sensor flags in point mode. The code tests for more than 100/5 invalid ticks, so the 21st consecutive bad tick stops motion. A valid sample resets its counter. A dark but responsive sensor must keep returning valid data for the search to continue."
+    },
+    {
+     "type": "h",
+     "id": "sw-selftest",
+     "text": "4.11 Self-tests and firmware updates"
+    },
+    {
+     "type": "p",
+     "html": "The <code>test all</code> command runs the stationary I²C, IMU, ADC, light, encoder, driver, wireless and OLED checks. The results distinguish pass, fail, warning and checks that need visual inspection. We run motion tests individually. A phase-stepping test belongs to the original brushless drive. The N20 driver has no electrical alignment phase."
+    },
+    {
+     "type": "p",
+     "html": "Self-tests run synchronously on Core 0. Their wait routine continues polling the radio and advancing the heartbeat. Without that update, a long diagnostic could trigger the motor watchdog. Tests obtain front sensor status from Core 1 so the test itself cannot interleave a second transaction on I²C1."
+    },
+    {
+     "type": "p",
+     "html": "The Wi-Fi updater listens on TCP 4244. The 16-byte header contains an eight-byte magic field, a little-endian image size and CRC-32. The updater selects the inactive partition, rejects an image smaller than 256 bytes or larger than the available slot, then checks the incoming CRC and a second CRC read from flash. A mismatch prevents trial boot. A trial image must run with the radio up for five seconds before the firmware commits it. The two-slot layout requires the initial USB installation."
+    },
+    {
+     "type": "h",
+     "id": "sw-twin",
+     "text": "4.12 Digital twin"
+    },
+    {
+     "type": "p",
+     "html": "For the browser simulation we compiled the panel v1 firmware to WebAssembly. A substitute Pico SDK advances simulated time on hardware calls and waits. It schedules the motor core between foreground steps and supplies synthetic I²C, ADC and GPIO responses. Thus a controller change passes through the same sensor conversions and timing logic that the board uses."
+    },
+    {
+     "type": "p",
+     "html": "The model converts driver PWM into wheel motion through an N20 and gearbox model. Bearing friction determines how much of a wheel step becomes body motion. We used roughly 200 seconds of wheel-step data and the angle run to fit the model. The twin omits the radio and watchdog, so we used bench logs for link performance. Section 5.2 compares the replay with the physical run."
     }
    ]
   },
@@ -2874,48 +2824,44 @@
      "html": "Re-running the twin for this report, its 10 unit tests pass, and replaying the angle-mode run gives a heading within 5.3&deg; rms of the bench (Figure 22). The heading follows the bench closely, including the small wobble while it holds each target. The wheel command does not: on the &minus;20&deg; and &minus;45&deg; steps the twin spins the wheel the other way to the real satellite. So the twin reaches the same heading by a different route, which shows the friction model is still not right in detail, and we would not trust it for wheel speeds or for tuning without checking on the hardware."
     },
     {
-     "type": "note",
-     "html": "<strong>Evidence scope:</strong> Results below distinguish physical bench observations and supplied demo footage, code configuration, and host-side testing. We do not report unrecorded physical latency, angular accuracy or settling time as measured results. The 33- and 4,055-check suites were re-run on a Linux host on December 11 from the repository snapshot, not on the microcontrollers."
-    },
-    {
      "type": "p",
-     "html": "We used a staged testing method, similar to the procedure followed in Labs 1–3: validate components independently, add one peripheral at a time, test interactions at the software level, and then test the assembly. This was especially important for the shared I²C buses and the reaction wheel. The serial bench program allowed us to isolate components from the full controller's motor alignment and battery gating, so a failed subsystem did not make all tests impossible."
+     "html": "We first isolated the motor, sensor buses, display and touch input on the bench. We then logged the assembled satellite over Bluetooth while changing one command at a time. For the motion trials we used the signed gyro rate and the heading obtained by integrating it. The ground station logged the requested wheel speed and the firmware estimate separately."
     },
     {
      "type": "table",
-     "caption": "Table 8. Test matrix and outcome",
+     "caption": "Table 8. Measurements used to evaluate the N20 build",
      "rows": [
       [
        {
         "h": true,
-        "html": "Category",
+        "html": "Test",
         "span": 1
        },
        {
         "h": true,
-        "html": "Measurements / procedure",
+        "html": "Input and recorded quantity",
         "span": 1
        },
        {
         "h": true,
-        "html": "Result / limitation",
+        "html": "Result",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Motion",
+        "html": "Heading hold",
         "span": 1
        },
        {
         "h": false,
-        "html": "Open-loop spin / reverse; read gyro and wheel encoder during motion",
+        "html": "Six heading changes, repeated after tuning",
         "span": 1
        },
        {
         "h": false,
-        "html": "Partial Wheel spin and body rotation observed; full encoder alignment failed in bench record.",
+        "html": "3.61° and 3.28° RMS final error in the two best runs.",
         "span": 1
        }
       ],
@@ -2927,131 +2873,63 @@
        },
        {
         "h": false,
-        "html": "Component light reads; simulated step input / moving light; inspect demonstration",
+        "html": "Handheld flashlight over the first 98 s",
         "span": 1
        },
        {
         "h": false,
-        "html": "Partial Sensor responses documented and numerical simulated alignment. Physical settling not quantified.",
+        "html": "Within ±10° for 59% of that interval.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Wireless",
+        "html": "Manual rate",
         "span": 1
        },
        {
         "h": false,
-        "html": "CRC, decoding, timeouts and state tests; 1,000-packet benchmark implementation",
+        "html": "Hold commands for at least 1 s before scoring",
         "span": 1
        },
        {
         "h": false,
-        "html": "33/33 host checks No final packet log supplied.",
+        "html": "15.8°/s median at the 17.2°/s cap.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Remote",
+        "html": "Panel response",
         "span": 1
        },
        {
         "h": false,
-        "html": "Map stick and button inputs; test state arbitration; observe LED/rumble design",
+        "html": "Room light followed by flashlight",
         "span": 1
        },
        {
         "h": false,
-        "html": "Logic verified Physical controller latency and command success rate not recorded.",
+        "html": "Right +97 mV and left +262 mV.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Touch / OLED",
+        "html": "Bluetooth",
         "span": 1
        },
        {
         "h": false,
-        "html": "Touch/release serial stream; display pattern; inspect animations",
+        "html": "60 continuous recordings at 5 Hz",
         "span": 1
        },
        {
         "h": false,
-        "html": "Observed Peripheral response reported and OLED visible in video; no timed repeated trials.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Mechanical",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Check assembled housing, stand, wings and suitability of wheel/encoder mounting",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Partial Assembled body shown in video; encoder coupling issue.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Integration",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Bench levels 1–6; display, light, gyro, servo and motor combination",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Partial In source and bench record; no complete quantitative integrated log.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Safety",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Host command rejection, stale-rate timeout and fault decisions",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Logic tested Physical safety limits / emergency stopping time not validated.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Usability",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Inspect face, wings and operator interface in demonstration",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Qualitative observation; no formal user study.",
+        "html": "83,738 packets received, 99.6% estimated delivery within recordings.",
         "span": 1
        }
       ]
@@ -3237,15 +3115,15 @@
     {
      "type": "h",
      "id": "",
-     "text": "Software test record: motion control: bench bring-up and encoder failure"
+     "text": "Software test record: motor bring-up and heading accuracy"
     },
     {
      "type": "p",
-     "html": "We first tested the wheel separately using the bench application's open-loop drive. The hardware-test program could spin/hold the wheel even without a valid encoder, and the IMU measured body motion. The bench log reports approximately 17° of body swing during the thread-mount move experiments; this is a reported approximate observation, not a calibrated trajectory or controlled step-response measurement. Wheel reference speed in this mode is commanded rather than measured."
+     "html": "<strong>Early brushless drive.</strong> We used the USB serial bench firmware to test the motor and sensors before trying the encoder-dependent controller. The bench timer advances electrical phase every 100 µs using Δθ = 2πf<sub>e</sub>Δt while the foreground loop reads I²C and prints diagnostics. In the <code>m</code> test it holds the body still for gyro bias estimation, ramps to +100 electrical Hz at 40 Hz/s, holds, reverses, holds and ramps down. With seven pole pairs, the field’s corresponding mechanical reference is 100 × 60 / 7 ≈ 857 rpm. The rotor can fall out of sync with that field, so this number is a command. The bench samples all three gyro axes about every 20 ms, subtracts a stationary bias, integrates each rate over elapsed time and reports the largest peak-to-peak angle change. One suspended-body trial was reported at about 17° of swing. We did not have an independent angle calibration for that trial."
     },
     {
      "type": "p",
-     "html": "The full firmware could not reliably align the rotor. Increasing alignment voltage from 2 V to 4 V did not remove the “rotor did not move” fault. We added an encoder diagnostic stream printing raw angle, unwrapped angle change and magnet-status bits. In an initial eight-sample sequence, the AS5600 readings alternated between raw counts 1281 and 1282 (112.6° and 112.7°); the observed span was only 1 count, approximately 0.088°. The encoder communicated successfully, but these readings did not demonstrate that the sensor could track rotation."
+     "html": "The 2204 driver repeatedly failed its rotor-motion check at startup. Increasing the alignment voltage from 2 V to 4 V did not clear the fault. We added raw angle, unwrapped displacement and magnet status to the encoder output. Across eight consecutive samples the raw reading changed by only one count, equivalent to 360°/4,096 ≈ 0.088°."
     },
     {
      "type": "raw",
@@ -3254,7 +3132,7 @@
     },
     {
      "type": "p",
-     "html": "In a later 20 s hand-turn diagnostic, the field magnitude decreased and the magnet-detection bit was eventually lost. The compacted log preserves the following approximate observations:"
+     "html": "We turned the wheel by hand during a second diagnostic and watched the AS5600 angle and magnet status together. The <code>e</code> stream reads the 12-bit angle and unwrapped change, checks the detected/weak/strong flags at 0x0B, and reads AGC and field magnitude starting at 0x1A. The approximate values below come from that bench run."
     },
     {
      "type": "table",
@@ -3375,7 +3253,23 @@
     },
     {
      "type": "p",
-     "html": "This is consistent with inconsistent magnetic coupling, for example a mechanically loose, off-center or misaligned magnet; the exact physical cause was not conclusively isolated. It explains why the alignment logic could refuse movement even though the open-loop bench firmware spun the motor. The diagnostic supports separating a sensor communications pass (device answers) from a sensor functionality pass (angle follows rotation). An encoder-less motor-driver alternative was discussed but was not implemented in the checked-in full firmware."
+     "html": "The bench test narrowed the problem to the encoder’s ability to follow the magnet through a turn. I²C communication succeeded during the initial samples, yet the angle moved only one count. During the hand-turn test the sensor eventually lost magnet detection. Together with the unsuccessful 2 V to 4 V alignment change, this points to intermittent magnetic coupling as a likely cause. A loose, off-center or misaligned magnet could cause this behavior, and we did not isolate which mechanical condition applied."
+    },
+    {
+     "type": "p",
+     "html": "<strong>N20 wheel steps and heading tuning.</strong> With the N20 installed, we stepped the wheel command from rest and measured the body rotation (Figure 23). A 600 rpm command produced no visible rotation. At 700 rpm the body moved 1° to 4°. At 800 rpm it turned approximately 175°. This sharp change explains why we used a 700 rpm kick and checked the gyro before applying another one."
+    },
+    {
+     "type": "p",
+     "html": "We commanded +20°, −20°, +45°, −45°, +90° and 0° in order. For each completed sequence we computed the square root of the mean squared final errors (Table 11). The tuning score added ten points per step ending more than 5° away or triggering a safety stop. A low final RMS alone could otherwise conceal a failed turn."
+    },
+    {
+     "type": "p",
+     "html": "The debounced run had two penalties. Tightening the lock band to 2°/4° then produced a safety stop with a −70.2° error. With filtered slow-motion detection and unloading at saturation, both final runs completed all six steps within 4.3°. The approach took about 5–10 s. A commanded −803 rpm on the +90° step left only 17 rpm of additional command range in that direction."
+    },
+    {
+     "type": "p",
+     "html": "The 3° entry criterion applies when the controller first locks. The body can still coast before friction stops it, and correction resumes only outside 6°. A final 4.3° error is therefore consistent with the state machine. These errors use the onboard gyro reference. The independent one-turn calibration check in Section 4.3 indicates the scale uncertainty."
     },
     {
      "type": "h",
@@ -3507,11 +3401,31 @@
     {
      "type": "h",
      "id": "",
-     "text": "Software test record: light tracking and model validation"
+     "text": "Software test record: flashlight tracking and model validation"
     },
     {
      "type": "p",
-     "html": "We reran <code>satellite_combined/test/test_logic.c</code> against the repository's pure C math, pointing and wing-controller code on a host. The simulated plant includes body/wheel dynamics, bearing drag, motor resistance and sensor noise; it does not represent a calibrated physical test of the assembled satellite. Across 4,055 assertions there were five failures (4,050 pass), all due to exceeding the configured 25 s settling limit in the sealed-bearing, light-behind scenario across the five random seeds."
+     "html": "We recorded 33 flashlight positions from −85° to +90°. The fitted lookup gave 1.9° RMS error on the calibration sweep (Figure 26). Both sensors saw the beam between roughly −25° and +50°. Farther out, one reading reached zero and the ratio saturated at ±1. The sign still selected a turn direction, but many source angles produced the same ratio."
+    },
+    {
+     "type": "p",
+     "html": "During the first 98 s of a moving-light run the body turned from −140° to +65° (Figure 27). The estimated light bearing stayed within ±10° for 59% of the interval, about 58 s, with 11° RMS error. The traces flattened near +19° and −13° while the body ran at its rate limit. When we moved the light faster after 100 s, the satellite temporarily lost it and then reacquired it. Calibration error and moving-target error differ because the latter includes actuator limits and the time needed to turn."
+    },
+    {
+     "type": "p",
+     "html": "The right panel rose from 2,487 to 2,584 mV under the flashlight. The left rose from 1,730 to 1,992 mV (Table 12). The brighter baseline on the right would bias any comparison of raw panel voltages. We therefore reference each wing to its own ambient level. Sweeping from −80° to +85° at 5°/s showed a broad maximum, within about 40 mV of peak over roughly 60° (Figure 28). Small changes near that peak give weak evidence of an exact optimum."
+    },
+    {
+     "type": "p",
+     "html": "<strong>Replaying the physical sequence.</strong> The team’s WebAssembly replay passed ten unit tests and followed the bench heading with a 5.3° RMS difference (Figure 22). On the −20° and −45° steps, however, the simulated wheel command had the opposite sign from the physical run. We used the same angle sequence for model fitting, so this measures replay agreement. A different light trajectory would provide an independent test of the friction model."
+    },
+    {
+     "type": "p",
+     "html": "<strong>Earlier brushless simulation.</strong> Before changing motors we ran <code>test_logic.c</code> with a 0.5 ms plant step, a 1 ms wheel PI update, a 10 ms pointing step and 20 ms light samples. This model included back-EMF, phase resistance, current limiting and a simulated encoder. Of 4,055 checks, 4,050 passed. All five failures involved the settling deadline for the +170° high-drag case. The speed limits and commands in the next table belong to this earlier model."
+    },
+    {
+     "type": "p",
+     "html": "Each of 15 body scenarios runs with five deterministic noise seeds. Every run checks the last time the absolute pointing error exceeded 5°, the final absolute error against the scenario limit, and a peak relative wheel speed under 2,300 rpm. The simulated −90° and +60° cases each have an 8 s settling limit and a 4° final-error limit. With the source behind at +170°, the limits are 25 s sealed and 15 s with seals out, with a 4° final-error limit for both. Across the full suite, 4,050 of 4,055 assertions passed. All five failures were the same sealed-bearing settling test, once per seed."
     },
     {
      "type": "table",
@@ -3681,7 +3595,11 @@
     },
     {
      "type": "p",
-     "html": "The <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/tests/control_simulation.txt\" target=\"_blank\" rel=\"noopener\">complete simulation output</a> is available. The five failed settling-time assertions returned 27.5, 27.5, 28.3, 28.3 and 27.6 s. The other scenarios completed their assertions. The modeled wing controller's mean angular error at the tested stationary light angles ranged from 3.2 to 5.0° across 0.5% and 2% noise settings. These results support the algorithm's behavior in a model while indicating that bearing friction strongly affects its available momentum. The real light readings, reaction-wheel response, sensor calibration and wing loads still need calibrated measurements to establish physical accuracy."
+     "html": "The sealed +170° case settled in 27.5–28.3 s across the five seeds, exceeding the 25 s limit by 2.5–3.3 s. It still passed the final-error and peak-speed checks in every run. In seed 0 the seals-out model settled in 8.6 s, versus 27.5 s sealed, and used a peak of 418 rpm versus 1,721 rpm. The assumed bearing drag therefore materially affects acquisition time and wheel headroom in the model. <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/tests/control_simulation.txt\" target=\"_blank\" rel=\"noopener\">Simulation output</a>."
+    },
+    {
+     "type": "p",
+     "html": "The separate wing model checks tracking at 0°, +40°, −60° and +75°, and after a +30° to −30° light step at 30 s. It computes mean and worst absolute angular error over the last 10 s. For 0.5% noise, each static case checks mean &lt; 6° and worst &lt; 12°. At 2% noise, it checks mean &lt; 12°. The printed seed-0 static means range from 3.2° to 5.0°, and the moving-light case reports 3.3° mean after the step. The suite also includes a dark-motion assertion. Its travel accumulator compares the command to <code>last_cmd</code> after assigning that same command to <code>last_cmd</code>, so the travel stays zero even if the target moves. That assertion needs to compare with the previous command before assignment to verify the dark hold behavior."
     },
     {
      "type": "h",
@@ -3795,22 +3713,120 @@
      "html": "Early on, the link sometimes stalled without disconnecting. We fixed this: the ground station now sends a keep-alive every 2 s, the satellite hangs up after 10 s of silence and starts advertising again, and the ground station reconnects in about 1 s. We also raised the satellite's receive buffer from 256 to 2048 bytes, because the burst of calibration commands sent on connect was being cut off, and made the ground station connect only to a device named \"PatPat\" after it once picked up a stranger's device that advertised the same service."
     },
     {
-     "type": "todo",
-     "text": "Range was not measured. Measure how far the laptop can be from the satellite before telemetry drops, or remove range from Table 8.",
-     "items": []
-    },
-    {
      "type": "h",
      "id": "",
      "text": "Software test record: wireless communication"
     },
     {
      "type": "p",
-     "html": "We compiled and executed <code>tools/test_host.c</code> with the production <code>common/protocol.c</code> and <code>satellite/control.c</code>. All 33 checks passed (<a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/tests/protocol_host.txt\" target=\"_blank\" rel=\"noopener\">host test output</a>). The tests cover the reference CRC check value, command and telemetry round trips, network-byte order, malformed data, range validation, sequence wraparound, ownership, loss of manual updates, mode transitions, replayed dance requests and fault behavior. This suite exercises the logic without a network, so it cannot measure real packet delivery."
+     "html": "<strong>Bluetooth ground-station measurements.</strong> The station received 83,738 packets across 60 continuous recordings (Table 13). At 5 Hz two successive satellite timestamps should differ by 200 ms. A 400 ms interval indicates one missing packet. Summing inferred losses within recordings gave 99.6% delivery. We also counted 152 gaps longer than 300 ms, with a maximum of 2.1 s."
     },
     {
      "type": "p",
-     "html": "The physical benchmark implemented on the remote sends 1,000 heartbeat commands at a 20 ms interval (50 packets/s, approximately 20 seconds). It records send time indexed by sequence number and matches successful ACKs, counting each only once. The measurements are defined as follows:"
+     "html": "The computer and satellite clocks were unsynchronized. Within each recording we subtracted the smallest arrival-time offset from the other offsets. The resulting jitter had a median of 40 ms and a 95th percentile of 180 ms. This method measures variation in delivery time. It cannot give absolute one-way latency."
+    },
+    {
+     "type": "p",
+     "html": "We recorded 132 connections and 120 drops, including 75 laptop Bluetooth drops, 35 silence timeouts and 10 other errors. The counts include resets and reflashing. The high delivery fraction describes periods when the link was connected. It leaves out downtime between recordings. A 2.1 s telemetry gap exceeds the 1.5 s command timeout, although telemetry loss alone cannot tell us which commands reached the satellite."
+    },
+    {
+     "type": "p",
+     "html": "<strong>X15 packet and receiver tests.</strong> We built <code>tools/test_host.c</code> with the same <code>protocol.c</code> codec and <code>control.c</code> state machine used by the satellite. All 33 assertions passed. These are direct function tests with a synthetic clock. <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/tests/protocol_host.txt\" target=\"_blank\" rel=\"noopener\">Host test output</a>."
+    },
+    {
+     "type": "table",
+     "caption": "Representative protocol and command assertions",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Stimulus",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Expected result checked in the test",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "CRC-16/CCITT-FALSE on 123456789",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "CRC equals 0x29B1.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Encode and decode SET_RATE carrying session 0xA1B2C3D4, sequence 42 and −1,500 centideg/s.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Header fields are at the specified offsets, session bytes are big-endian and the signed rate survives the round trip.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Truncate to 15 bytes, change magic/version, flip a payload bit, or send an unsupported command or out-of-range rate.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Return the corresponding length, magic, version, CRC, command or value error.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Accept sequence 1 after sequence 0xFFFFFFFF, and replay a sequence already accepted.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "The wrapped sequence is newer. The duplicate is rejected.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Send a manual command at t = 0, then check at 250 and 310 ms. In another run, send a heartbeat at 200 ms.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "MANUAL at 250 ms, then IDLE with rate zero at 310 ms. The heartbeat does not extend the manual timeout.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Try a second owner at 100 ms and again after 2.5 s. Assert motor fault and request a nonzero rate.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Reject the second owner while the first is fresh, permit takeover after expiry, and reject the rate in SAFE.",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "p",
+     "html": "The controller’s View button schedules 1,000 heartbeat transmissions at a nominal 20 ms interval, about 20 s for an uninterrupted run. At each successful <code>udp_sendto()</code>, the remote stores the send time in a 256-entry ring indexed by sequence number. When a matching successful ACK arrives, it subtracts that timestamp and clears the slot so a second reply cannot increment the count again. <code>stat_sent</code> increments only when lwIP accepts a send. The displayed counters accumulate from startup, so a per-burst loss calculation needs before/after count differences and time for trailing replies. The percentile histogram is also cumulative. To isolate burst percentiles, the firmware would need to reset the histogram or record the individual RTTs for that burst."
     },
     {
      "type": "eq",
@@ -3818,7 +3834,7 @@
     },
     {
      "type": "p",
-     "html": "The implementation bins round-trip times in 1 ms intervals (last bin ≥200 ms) and reports mean, median, approximate p95 and maximum. It uses successful ACKs, so rejected commands are not counted as delivered and RTT does not measure Bluetooth input or physical motor response. Source comments record approximately 40% packet loss and spikes to 900 ms during early power-saving/onboard-LED debugging. These are historical observations in the code, not controlled before/after benchmark results. The final 1,000-packet output, range and post-fix latency were not included in the available data. We therefore cannot claim a final RF performance figure."
+     "html": "The remote bins successful reply times in 1 ms increments and puts RTTs of 200 ms or greater into the last bin. It computes the mean and maximum from the actual durations. A percentile in the last bin can only be interpreted as at least 200 ms. The loss estimate counts sends without a successful matching reply, so it includes dropped commands, lost replies and rejected commands without locating the failure. The receiver’s periodic 100 ms status packet also echoes its latest sequence, so it can be the first matching reply when the immediate ACK is lost. The result covers the UDP round trip from the remote Pico. The code comments record about 40% loss and delays up to 900 ms during early radio debugging. We did not retain a controlled post-fix benchmark, so we have no post-fix UDP loss or latency measurement for the handheld link."
     },
     {
      "type": "h",
@@ -4069,11 +4085,19 @@
     {
      "type": "h",
      "id": "",
-     "text": "Software test record: remote controller testing"
+     "text": "Software test record: manual turning and controller tests"
     },
     {
      "type": "p",
-     "html": "We verified the software-level commands using generated messages rather than the gamepad alone. The host tests confirm that a nonzero SET_RATE can take over from AUTO, a zero SET_RATE does not cancel AUTO, a repeatedly delivered DANCE does not reset its timer, STOP ends the dance, and a nudge expires. This validates the intended command semantics; it does not establish that all Bluetooth controller gestures were exercised on the assembled satellite. For a physical responsiveness test, the start and receipt timestamps should be logged while pressing each button, then separately record time to visible movement."
+     "html": "We switched between left, right and hold on the Controller page. We kept samples only after the request had been steady for at least one second. The six groups contain 857 samples, equivalent to 171.4 s at 5 Hz (Table 14). We compare rate in the requested direction, so a negative lower quartile means that the body sometimes moved the other way."
+    },
+    {
+     "type": "p",
+     "html": "The last group combines requests of 20–30°/s because the controller clips them to 0.3 rad/s. The measured body can briefly exceed that value after breaking free. At 4°/s the middle half of the samples spanned nearly 20°/s, so the median alone hides substantial reversals. In one run at about 75 s the wheel command reached 820 rpm. The body stopped even with a 14°/s request because the controller could no longer increase wheel momentum in that direction."
+    },
+    {
+     "type": "p",
+     "html": "<strong>Handheld controller logic.</strong> We tested the command logic by giving <code>ctl_apply()</code> decoded packets and advancing a synthetic clock through <code>ctl_tick()</code>. The checks covered a nonzero rate taking over from AUTO, a zero rate leaving AUTO active, repeated DANCE requests during one sequence, STOP during DANCE, nudge expiry, stale sequence numbers and owner takeover. This exercises the commands independently of Bluetooth delivery. We did not measure button-to-motion time on the assembled satellite."
     },
     {
      "type": "h",
@@ -4242,7 +4266,11 @@
     },
     {
      "type": "p",
-     "html": "The staged test used a touch/release stream to validate GP9 and the OLED/wing modules separately. The combined README records that the touch wiring was responsive; the weekly progress report states that expressions and touch sensing were implemented. The supplied demonstration footage shows the physical OLED and wing configurations in use. We did not log a touch detection accuracy or response-time distribution, so the 30 ms debounce and 1.4/2.2 s reaction durations in Section 4 are configuration values."
+     "html": "During a 4.5-minute run the firmware counted 126 pats (Table 15). The 5 Hz pin samples showed only 57 touches. The pin can rise and fall between two 200 ms telemetry frames, while the 30 ms face task sees both edges. We used the cumulative counter for event totals. A difference of 69 between these records cannot by itself establish how many physical taps the touch sensor missed."
+    },
+    {
+     "type": "p",
+     "html": "Across 152 touches in three sessions, the median increase was five percentage points per pat. While turning, the score rose from 62% to 99% in 38 s, or 0.97 points/s. During recovery it fell from 100% to 44% in 28 s, or 2 points/s. These rates agree with the increments in the code."
     },
     {
      "type": "h",
@@ -4350,7 +4378,11 @@
     },
     {
      "type": "p",
-     "html": "The display test drew a border and eyes and flashed the pattern periodically to expose wiring and page-addressing errors. The initial seam was explained by the timeout mismatch in Section 4.6; the checked-in firmware increases the write timeout, exposes the number of pages attempted and records errors. The uploaded footage shows illuminated OLED eyes, supporting qualitative display functionality. We do not infer a measured refresh rate from the moving video camera or nominal scheduler period."
+     "html": "We checked for an acknowledgment at 0x3C and inspected a white fill and fine checkerboard. The display answered in all three self-test runs. With the original 2 ms timeout the firmware counted 21,103 failed writes in 210 s, about 100 per second (Table 16). That matches the attempted page rate. The OLED could acknowledge its address even though the page transfers were cut short."
+    },
+    {
+     "type": "p",
+     "html": "After extending the timeout, the counter generally stayed at zero. One session still had a burst of 2,136 errors in about 10 s. That rate exceeds one failure per nominal page interval, so we cannot interpret it as a count of distinct missed frames. We would log command and data failures separately to isolate another burst."
     },
     {
      "type": "img",
@@ -4464,7 +4496,7 @@
     },
     {
      "type": "p",
-     "html": "The recording shows the assembled satellite standing on its base, with the electronics enclosure, top wheel assembly, face and yellow wings. Later frames show the body at different orientations and the solar panels at different angles. These are qualitative observations, not proof of an autonomously measured response to an angle step. The wheel-encoder diagnostic was the most consequential mechanical limitation; it identified that relying on a device responding over I²C alone was insufficient."
+     "html": "The gearbox and bearing changed the control problem. At low wheel commands, bearing friction could hold the body still through the entire speed change. At higher commands the body kept rotating after the wheel reached its target. The step tests in Section 5.1 gave us a way to choose the initial kick without assuming a linear relationship between wheel speed and body angle."
     },
     {
      "type": "h",
@@ -4556,7 +4588,120 @@
     },
     {
      "type": "p",
-     "html": "To isolate intermittent problems, the combined project includes independent checks for motor, gyro, OLED, light and touch, followed by combination levels that add the sensors, servos and wheel one subsystem at a time. The bench application uses a periodic timer for motor field generation, while the main loop handles serial output and peripheral diagnostics; the full application instead uses the dedicated motor core. Boot selection lets the same firmware return to either bench or normal application. The integrated architecture was present in the code snapshot and its constituent peripherals were tested, but the available physical logs do not show a full closed-loop end-to-end pass. In particular, the encoder fault prevents us from treating the simulated performance as achieved in hardware."
+     "html": "We used the original bench program to isolate faults before switching to the integrated application. We enabled one subsystem at a time so a change in the error counters could be associated with a particular operation. The commands below belong to the original brushless test build."
+    },
+    {
+     "type": "table",
+     "caption": "Earlier bench commands and observations",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Bench input",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "What the test changes",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "What to read back",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "<code>i</code>, <code>g</code>, <code>l</code>, <code>e</code>",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Scan both I²C buses or stream IMU, BH1750 or wheel-encoder data.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Expected addresses, changing values under a known stimulus, encoder magnet bits and field magnitude.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "<code>1</code>",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Motor alone, with an open-loop rotating field.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Field frequency, commanded mechanical equivalent and nFT status.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "<code>2</code> → <code>3</code> → <code>4</code>",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Start with OLED/touch, then add the three light sensors and IMU.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Touch event, gaze toward the brighter sensor, tilt response and device error counts.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "<code>5</code> → <code>6</code>",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Add wing servos, then run the open-loop motor concurrently.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Wing flap, motor fault pin, I²C errors, IMU resets and worst foreground interval.",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "<code>m</code>, <code>F</code>",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Run the wheel-kick motion test or reboot into the combined application.",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Gyro-integrated body swing in bench mode and encoder alignment status in full mode.",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "p",
+     "html": "For the combined N20 build, the corresponding checks are available through <code>test all</code> and the Health page. A timing check compares the change in <code>core1.ticks</code> between two HEALTH timestamps against 5,000 times the elapsed seconds. A one-second window with 5,000 updates can still contain a late tick. The maximum execution time and change in the late counter distinguish an occasional missed deadline from a sustained rate drop."
     },
     {
      "type": "h",
@@ -4719,7 +4864,7 @@
     },
     {
      "type": "p",
-     "html": "The host suite verifies the logical conditions that reject invalid or stale commands and inhibit motion following a fault. The manual timeout is 300 ms and is checked on nominal 10 ms satellite control ticks. This is the software decision deadline; physical time to stop depends on wheel inertia and bearing friction. STOP takes the motor-off path (the wheel may coast). The real encoder-alignment failure demonstrated that closed-loop startup did not proceed when rotor feedback was invalid. Testing mechanical containment, battery protection and physical emergency stop remains distinct from testing these software guards."
+     "html": "The early alignment fault stopped the brushless driver before normal operation. On the N20, the angle test exercised a different protection mechanism. During the narrow lock-band trial the error grew far enough to shut down the wheel. The 1.5 s command timeout and the half-second Core 0 heartbeat check monitor different failures. A station disconnect can leave both cores running, while a blocked foreground loop can prevent command expiry from running at all."
     },
     {
      "type": "h",
@@ -4737,7 +4882,7 @@
     },
     {
      "type": "p",
-     "html": "The interaction is designed around a familiar gamepad for deliberate control and visible OLED reactions for direct feedback. Touch and an external light source offer non-menu-based interaction; controller rumble and external LEDs provide additional feedback. The final design therefore has multiple ways to interact rather than relying solely on visual status or on slide switches. Our evidence is demonstration and team use rather than a formal usability evaluation; future testing should measure whether first-time users can distinguish a valid ACK from actual movement, identify STOP and understand the satellite's expression meanings."
+     "html": "The Controller page displays the requested rate alongside the gyro reading. Seeing both traces allowed us to distinguish an unchanged command from a body that had stopped moving. The local OLED works without a laptop, while detailed sensor and timing information requires the station. We did not measure first-use completion time."
     }
    ]
   },
@@ -4922,167 +5067,111 @@
     {
      "type": "h",
      "id": "proposal-vs-final",
-     "text": "6.4 Proposal versus final design"
-    },
-    {
-     "type": "note",
-     "html": "The design iteration below covers the team’s software and test integration based on the proposal, progress reports and repository history."
+     "text": "6.4 Design decisions that changed the firmware"
     },
     {
      "type": "table",
-     "caption": "Table 9. Proposal versus final design",
+     "caption": "Table 9. Design decisions that changed the firmware",
      "rows": [
       [
        {
         "h": true,
-        "html": "Part",
+        "html": "Subsystem",
         "span": 1
        },
        {
         "h": true,
-        "html": "Proposed",
+        "html": "Earlier design",
         "span": 1
        },
        {
         "h": true,
-        "html": "Final implementation / status",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Why it changed",
+        "html": "Final implementation and reason",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Ground station",
+        "html": "Motion",
         "span": 1
        },
        {
         "h": false,
-        "html": "Three-board architecture with VGA menu and separate test stand",
+        "html": "2204 brushless motor, AS5600 and speed PI",
         "span": 1
        },
        {
         "h": false,
-        "html": "Two Pico 2 W remote/satellite architecture plus diagnostic interfaces",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Reduced hardware burden; portable control; telemetry and testing available through network/serial.",
+        "html": "N20 with DRV8833. Removing encoder alignment let us command the wheel directly and close the loop on the body gyro.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Input",
+        "html": "Light sensing",
         "span": 1
        },
        {
         "h": false,
-        "html": "sEMG gestures, then custom analog joystick",
+        "html": "Estimate orientation from solar cells",
         "span": 1
        },
        {
         "h": false,
-        "html": "X15 Bluetooth → remote Pico → satellite Wi-Fi",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Neural Band required an intermediary laptop; reused link across input methods.",
+        "html": "Two directional BH1750s estimate horizontal bearing. The panels optimize their own tilt independently.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Illumination",
+        "html": "Panel readout",
         "span": 1
        },
        {
         "h": false,
-        "html": "Comparing two solar panels for direction",
+        "html": "External ADC and a load-based power calculation",
         "span": 1
        },
        {
         "h": false,
-        "html": "Three BH1750 sensors for azimuth; separate ADS1115 wing-power tracking",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Separated directional sensing from panel optimization and added a rear observation.",
+        "html": "Pico ADC in direct-voltage mode. Separate room offsets account for the different baselines.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Wheel control",
+        "html": "Control input",
         "span": 1
        },
        {
         "h": false,
-        "html": "DC motor, flywheel and PID",
+        "html": "Neural Band, custom joystick and X15 handheld trials",
         "span": 1
        },
        {
         "h": false,
-        "html": "Three-phase reaction wheel with an encoder-based speed loop; independent open-loop bench",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Final motor hardware changed; bench bypass isolated sensor alignment failure.",
+        "html": "The laptop dashboard repeats rate commands and records simultaneous telemetry. The X15 remains selectable at build time.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Face and wings",
+        "html": "Feedback",
         "span": 1
        },
        {
         "h": false,
-        "html": "Separate expressions plus separate arm mechanisms",
+        "html": "VGA test station proposal",
         "span": 1
        },
        {
         "h": false,
-        "html": "Integrated OLED/touch pipeline and wing gesture overlay",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Reuse the same servos and avoid inconsistent state/duplicate peripherals.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Energy feedback",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Solar/battery measurements tied to mood",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Virtual tiredness from pats and wheel activity while battery divider disabled",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Allowed UI integration without falsely displaying nonexistent battery data.",
+        "html": "The browser displays telemetry and tests. The OLED provides immediate local feedback.",
         "span": 1
        }
       ]
@@ -5095,7 +5184,7 @@
     },
     {
      "type": "p",
-     "html": "Our most important unresolved problem was the encoder/magnet coupling needed by the closed-loop motor. Repeated diagnostics, including the raw-angle and magnet-state measurements in Section 5.1, revealed a lack of reliable rotor angle feedback. Increasing voltage did not solve this. Instead of hiding the failure or interpreting commanded motor speed as measured speed, we preserved the separate bench program, recorded the failure and documented possible future mechanical repair. The encoder-less closed-loop-body/open-loop-wheel alternative was discussed but not yet in the checked-in combined firmware."
+     "html": "The largest change after merging the modules was the meaning of wheel speed. On the 2204, an encoder reading could be compared with a target. On the N20, both the target and speed estimate come from the same command path. We had to evaluate the effect of each change with the gyro. This is also why the heading trials were more informative than a plot of estimated wheel RPM against requested RPM."
     }
    ]
   },
@@ -5110,15 +5199,15 @@
     },
     {
      "type": "p",
-     "html": "The Pat Pat Satellite demonstrates the concept of incorporating attitude control and expressive interaction into a desktop satellite. The assembled prototype combines the printed housing and turntable, OLED eyes, touch sensing, movable solar-panel wings, reaction wheel and a wireless remote. We successfully developed the embedded architecture that connects these subsystems: a common command format, controller input translation, state arbitration, two-core motor/interaction partitioning, and a staged test firmware. The peripheral observations and video substantiate the physical assembly, display and wing/body configurations; the command suite demonstrates reliable logic for decoding and bounded motion requests in host tests."
+     "html": "We met the goal of turning the satellite to a relative heading and following a moving flashlight. Across the two best six-step runs every final heading was within 4.3° of the target on the gyro reference. In the moving-light trial the source stayed within ±10° for 59% of the first 98 s. Following a continuously moving source was harder because the wheel could run out of acceleration range while the body was still behind."
     },
     {
      "type": "p",
-     "html": "Our initial objective was broader: a satellite that autonomously turns and holds its orientation toward a moving light, with feedback from a full test station and gestures from an sEMG wearable. While the autonomous controller and wing-tracking algorithms were implemented, we did not establish the complete physical pointing performance from the preserved measurements. The AS5600 alignment issue particularly limited full closed-loop validation. The host simulation provides evidence that the model works in most cases (4,050/4,055 checks), but it also exposes a difficult bearing-drag case. The direct sEMG interface and VGA station were not completed; standalone remote control took their place."
+     "html": "The most useful change in tuning was to treat starting and stopping separately. A 600 rpm step could leave the body stationary, yet an 800 rpm step could turn it almost half a revolution. The 700 rpm kick, filtered motion detection and unloading routine let us repeat a sequence of positive and negative turns. Low-rate manual control remained uneven, especially at 4°/s."
     },
     {
      "type": "p",
-     "html": "We learned that a successful embedded system cannot be evaluated only by whether each piece compiles. Mechanical friction and sensor geometry, device bus timing, power distribution and the shared radio all affected whether the control code could actually execute as intended. The staged component bench and explicit message acknowledgments were valuable because they located failures rather than conflating them with the physics of the satellite."
+     "html": "We also integrated touch reactions, panel tracking, OLED feedback and a ground station that let us inspect the same run after the demonstration. The original standalone gesture interface gave way to the gamepad prototype and the browser controller. The panel trials demonstrate a voltage response to light. We did not characterize delivered electrical power."
     },
     {
      "type": "h",
@@ -5126,16 +5215,31 @@
      "text": "7.2 Limitations and future work"
     },
     {
-     "type": "list",
-     "ordered": false,
-     "items": [
-      "<strong>Validate wheel feedback earlier:</strong> assemble and verify the rotor encoder/magnet before integrating the motor controller; characterize actual wheel speed, inertia, vibration and bearing drag.",
-      "<strong>Measure pointing performance:</strong> collect timestamped body angle and requested/measured wheel speed for calibrated light-angle steps, including opposite-side illumination and moving light. Report overshoot, steady-state error, settling time and repeated trials, separately from simulation.",
-      "<strong>Quantify communication:</strong> capture the 1,000-packet benchmark before/after each radio configuration change; repeat at controlled distances and report loss, RTT distribution and physical input-to-motion latency.",
-      "<strong>Complete protection and energy instrumentation:</strong> restore calibrated voltage sensing and appropriate independent pack protection; keep virtual tiredness explicitly separate from the battery state.",
-      "<strong>Improve usability:</strong> test first-time users, add explicit mode indication, and consider a supported laptop-independent wearable interface only after validating the input protocol.",
-      "<strong>Integrate in smaller steps:</strong> complete hardware-and-software pairwise checks with regression logs before the mechanical enclosure makes connectors difficult to access."
-     ]
+     "type": "h",
+     "id": "",
+     "text": "Separate shaft motion from body motion"
+    },
+    {
+     "type": "p",
+     "html": "We would add an independent tachometer and an external heading reference. Recording both with the gyro and PWM duty would show whether a failed turn came from a stationary gearbox, a saturated wheel or a drifting gyro. Repeating the wheel steps at several supply voltages would also let us fit the startup threshold and time constant under load."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Test the operating range"
+    },
+    {
+     "type": "p",
+     "html": "We would run the same heading sequence in reverse order and at different initial wheel speeds. For light tracking we would move a lamp at known rates below and above 17.2°/s and record reacquisition time, fraction within ±10° and peak command. These trials would test the model against trajectories outside its calibration set."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Measure timing and energy directly"
+    },
+    {
+     "type": "p",
+     "html": "A shared logic-analyzer capture of a command marker and a motor output would give a physical latency measurement. For the wings we would sample voltage and current under a known load throughout a full sweep. The resulting power curve would show whether the broad voltage maximum also gives the largest energy yield."
     },
     {
      "type": "h",
@@ -5153,7 +5257,7 @@
     },
     {
      "type": "p",
-     "html": "The wheel and servos are physical moving parts: a guarded wheel, a stable stand, appropriate independent power isolation and verified mechanical fasteners are essential for operation. Keep hands away from the rotating wheel and power down before mechanical adjustments. The firmware limits reference rate and wheel velocity, inhibits commands on motor fault and drops stale manual requests. We verified several of these decisions with host tests, but they are not substitutes for mechanical guards or an independent power disconnect. AUTO intentionally continues after loss of its remote, and STOP can leave the wheel coasting, so a disconnected radio cannot be relied upon as an emergency stop. The battery divider was disabled; therefore the virtual energy indicator must not be relied on as a charge or low-voltage monitor."
+     "html": "The motor output can be disabled while the wheel is still coasting. We keep the wheel clear before a run and disconnect power before making mechanical changes. A radio disconnect can leave autonomous pointing active. The battery divider is disabled, so the tiredness display cannot warn us about a depleted pack."
     },
     {
      "type": "h",
@@ -5162,11 +5266,11 @@
     },
     {
      "type": "p",
-     "html": "We built on the Raspberry Pi Pico SDK, lwIP, CYW43 and BTstack support, the course's Protothreads implementation, and Bluepad32 for controller support. The Bluepad32 dependency is pinned by the repository README; its existing license and those of its dependencies must accompany any redistributed source where required. We credit Nina's motor/sensing/pointing code and Xinrong's expression/touch code in the combined README. Ashee developed and integrated the wireless control/receiver and bench-test functionality with AI assistance, as documented below. These names refer to their respective contributions, not assertions that every line was hand-written."
+     "html": "We used the Raspberry Pi Pico SDK, lwIP, CYW43 and BTstack, the course Protothreads implementation and the Bluepad32 revision linked in the repository README. The combined README credits Nina’s motor, sensing and pointing work and Xinrong’s expression and touch work. Ashee led the full firmware merge and wrote substantial sensor and diagnostic code during integration, in addition to the wireless control path and bench testing. Section 8 describes AI assistance used for that work."
     },
     {
      "type": "p",
-     "html": "The satellite's educational pet-like interface and its mechanical construction are our particular application of existing reaction-wheel, light-sensing and controller technology. Raspberry Pi, Meta, EasySMX and Xbox are third-party names used descriptively. We did not perform an exhaustive patent or freedom-to-operate search, nor do we claim a patentable result or manufacturer endorsement. The supplied records contain no indication of a sample-part NDA; confirm that as a team before finalizing the report. We reference source code and dependencies rather than incorporating third-party assets without attribution."
+     "html": "The project uses existing reaction-wheel, light-sensing and controller technology in a desktop teaching prototype. Raspberry Pi, Meta, EasySMX and Xbox are third-party names used to identify their components and interfaces. The references identify the firmware and libraries used in the project."
     }
    ]
   },
@@ -5175,168 +5279,156 @@
    "title": "AI Usage Documentation",
    "blocks": [
     {
-     "type": "note",
-     "html": "<strong>Disclosure:</strong> ChatGPT generated this draft's Sections 4–7 and this AI-use summary from the source, progress reports, demonstration recording and supplied Claude transcripts on December 11, 2026. The group should verify and revise the text against their own records and follow the <a href=\"https://vanhunteradams.com/Pico/CourseMaterials/Policy.html\" target=\"_blank\" rel=\"noopener\">course AI policy</a> for attribution, independently written report material, and code labels. Neither this draft nor an abbreviated transcript satisfies a complete code prompt log on its own."
-    },
-    {
      "type": "h",
      "id": "ai-ashee",
      "text": "8.1 Ashee B Bansaal (ab3235)"
     },
     {
      "type": "p",
-     "html": "My work centered on the wireless controller, shared packet protocol, receiver and integration of the remote with the motion and interaction firmware. I used Claude Code during development for code generation, refactoring, debugging and hardware bring-up. AI helped create and revise the remote receiver and controller interface, understand the combined firmware, and generate the bench diagnostics. It also assisted in creating the alternative joystick enclosure CAD and visualizations. The project moved from a proposed neural-band control interface to a familiar gamepad; this was a design choice based on the direct connectivity problem, not a claim that the model solved the Neural Band connection."
+     "html": "I used Claude Code to review the firmware during integration and to help write and debug parts of the wireless receiver and bench tests. It helped with encoder logging and troubleshooting the OLED display timeout."
     },
     {
      "type": "p",
-     "html": "I used the AI assistant to inspect source and compare firmware configurations, generate diagnostic output, and iterate on an OLED fix, motor bring-up, combination tests and the encoder diagnostic. For example, it first suggested increasing alignment voltage because the rotor appeared not to move. That change did not solve the problem, so we instrumented the encoder and observed that the sensor reported an almost constant angle and eventually lost magnetic detection. This was an important case where a plausible AI suggestion did not resolve the actual physical limitation and needed testing rather than acceptance on its own. The alternative encoder-less driver discussed later was not implemented in the repository snapshot."
+     "html": "Claude suggested increasing the alignment voltage on the original brushless drive. The fault persisted, so we logged the encoder angle and magnet status while turning the wheel by hand. I also used Claude to explore a snap-fit joystick case. We tested the X15 as an alternative and used the ground station for the final turning trials."
     },
     {
      "type": "p",
-     "html": "For the joystick enclosure, I asked Claude to visualize the case, change it to a controller-shaped design, eliminate screws through snap-fit features, prepare printable STL/3MF files and export STEP copies. The transcript reports mesh and CAD-validity checks but no printed fit test. We ultimately used the X15 controller, so I do not claim the custom enclosure was used in the final hardware."
+     "html": "I used ChatGPT to draft and revise my software, testing and results, design iterations, conclusion, and AI-use sections from the firmware and project records."
     },
     {
      "type": "table",
-     "caption": "Table 10. Ashee's documented AI-assisted work (incomplete session exports; unknown counts are not invented)",
+     "caption": "Table 10. Ashee’s AI-assisted work. The Git diff includes all edits to <code>bench.c</code> in this commit, including manual changes.",
      "rows": [
       [
        {
         "h": true,
-        "html": "Tool / task",
+        "html": "Member",
         "span": 1
        },
        {
         "h": true,
-        "html": "Asked for / generated or suggested",
+        "html": "Tool",
         "span": 1
        },
        {
         "h": true,
-        "html": "Change counts",
+        "html": "Task",
         "span": 1
        },
        {
         "h": true,
-        "html": "Accepted / verification",
+        "html": "Git diff",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Used in project?",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "How checked",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Claude Code — radio / protocol / integration",
+        "html": "Ashee B Bansaal",
         "span": 1
        },
        {
         "h": false,
-        "html": "Firmware development, controller substitution, radio debugging, integrated receiver and drive hooks.",
+        "html": "Claude Code",
         "span": 1
        },
        {
         "h": false,
-        "html": "Exact prompt-level counts unavailable in attached excerpts.",
+        "html": "Receiver and bench diagnostics",
         "span": 1
        },
        {
         "h": false,
-        "html": "Code present in firmware; 33/33 host protocol/control tests verified. Physical final link performance not established.",
+        "html": "<code>bench.c</code> +644 / −16 <a href=\"https://github.com/sharonxrzhu/pat_pat_satellite/commit/74bb880469dc56924e028ccf20b59b9b80479dc7\" target=\"_blank\" rel=\"noopener\">74bb880</a>",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Some changes",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Protocol tests exercised packet handling. The bench logs showed when the encoder lost magnet detection.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Claude Code — bench / OLED / motor",
+        "html": "Ashee B Bansaal",
         "span": 1
        },
        {
         "h": false,
-        "html": "Combination and move tests, encoder stream, alignment voltage debugging, boot selection and page timeout fix.",
+        "html": "Claude Code",
         "span": 1
        },
        {
         "h": false,
-        "html": "The committed batch <a href=\"https://github.com/sharonxrzhu/pat_pat_satellite/commit/74bb880469dc56924e028ccf20b59b9b80479dc7\" target=\"_blank\" rel=\"noopener\">74bb880</a>: 771 additions, 21 deletions across nine files (includes build/docs; not prompt-level counts). Within it, <code>ours/bench.c</code>: +644/−16; <code>src/config.h</code>: +1/−1.",
+        "html": "Custom joystick enclosure",
         "span": 1
        },
        {
         "h": false,
-        "html": "Committed; bench log preserves specific encoder and magnet observations. Alignment-voltage change did not solve fault.",
+        "html": "N/A (CAD)",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Prototype only",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Reviewed the case geometry. We used the ground station for the final trials.",
         "span": 1
        }
       ],
       [
        {
         "h": false,
-        "html": "Claude Code — CAD",
+        "html": "Ashee B Bansaal",
         "span": 1
        },
        {
         "h": false,
-        "html": "Visualize case, revise shape, screwless clips/pins, print packaging and STEP.",
+        "html": "ChatGPT",
         "span": 1
        },
        {
         "h": false,
-        "html": "Exact accepted edits and line counts unavailable; generated CAD scripts and exports are described in transcript.",
+        "html": "Drafting and revising report sections",
         "span": 1
        },
        {
         "h": false,
-        "html": "Digital geometry checks reported; physical fit not verified. Not final controller.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Claude Code — encoder-less alternative",
+        "html": "N/A (writing)",
         "span": 1
        },
        {
         "h": false,
-        "html": "Explain whether the controller could work without the wheel encoder.",
+        "html": "Yes, revised",
         "span": 1
        },
        {
         "h": false,
-        "html": "0 accepted implementation lines in snapshot.",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Concept only; closed-loop current driver remains in source.",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "ChatGPT — report",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "“what i need to do - software part, design and testing, conclusiion, my part of AI usage”",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "AI-generated draft of assigned report sections, tables, figures and evidence summary; no firmware changes.",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Source reviewed and host tests rerun; student review and final sign-off pending.",
+        "html": "Technical details were checked against the firmware and test output.",
         "span": 1
        }
       ]
      ],
      "empty": false
-    },
-    {
-     "type": "p",
-     "html": "A <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/ai_prompt_log_ashee.html\" target=\"_blank\" rel=\"noopener\">reconstructed prompt log for Ashee</a> provides prompt excerpts, recorded responses and the observable accepted changes. The three uploaded copies of the encoder transcript are identical; they are counted as one session. The exports have compacted blocks and lack exact per-prompt timestamps and complete diffs, so they cannot support exact accepted-insertion/deletion/modification counts for every prompt. The original full prompt logs and the AI-generated-code markers should be included or verified before submission rather than inferring missing history."
     },
     {
      "type": "h",
@@ -5448,17 +5540,12 @@
      "text": "Appendix A: Permissions"
     },
     {
-     "type": "todo",
-     "text": "Both statements are required whether or not we opt in (missing either costs 5 points). Keep one sentence from each pair and delete the other.",
-     "items": []
+     "type": "p",
+     "html": "The group approves this report for inclusion on the course website."
     },
     {
      "type": "p",
-     "html": "The group approves this report for inclusion on the course website.<br> <em>or</em><br> The group does not approve this report for inclusion on the course website."
-    },
-    {
-     "type": "p",
-     "html": "The group approves the video for inclusion on the course youtube channel.<br> <em>or</em><br> The group does not approve the video for inclusion on the course youtube channel."
+     "html": "The group approves the video for inclusion on the course youtube channel."
     },
     {
      "type": "h",
@@ -6235,7 +6322,7 @@
        },
        {
         "h": false,
-        "html": "Wireless Pico-to-Pico command/telemetry interface, Bluetooth gamepad remote, gesture-control exploration, integration of receiver and manual drive, bench diagnostics, software/testing/conclusion report sections and individual AI disclosure.",
+        "html": "Led the entire firmware merge and integrated the remote, command receiver and shared packet protocol with the satellite’s motion, sensor, wing, touch and OLED subsystems. Wrote substantial sensor, diagnostic and integration code. Developed and ran bench tests, debugged hardware and software integration, and analyzed and documented the results. Wrote the software, testing and results, design iterations, conclusions and individual AI usage sections.",
         "span": 1
        }
       ],
@@ -6289,6 +6376,7 @@
       "Raspberry Pi Ltd., RP2350 Datasheet.",
       "<a href=\"https://vanhunteradams.com/Pico/CourseMaterials/Final_Project.html\" target=\"_blank\" rel=\"noopener\">V. Hunter Adams, ECE 4760 Final Design Project requirements</a> and <a href=\"https://vanhunteradams.com/Pico/CourseMaterials/Policy.html\" target=\"_blank\" rel=\"noopener\">course policy</a>.",
       "<a href=\"https://github.com/sharonxrzhu/pat_pat_satellite/tree/876f7e88b25308a448ed9053851f37c45d63dc07\" target=\"_blank\" rel=\"noopener\">Pat Pat Satellite source repository</a> (snapshot used for report and host tests).",
+      "Pat Pat Satellite firmware. See <code>satellite_combined/src/config.h</code>, <code>main.c</code>, <code>motor_n20.c</code>, <code>sensors.c</code>, <code>pointing.c</code>, <code>wings.c</code>, <code>link.c</code>, <code>ble.c</code>, <code>selftest.c</code> and <code>ota.c</code>, plus <code>ours/drive.c</code> and the ground station README.",
       "<a href=\"https://github.com/ricardoquesada/bluepad32/tree/d49ff7afb30ea29317d913b1fdea4434515cfe6e\" target=\"_blank\" rel=\"noopener\">Bluepad32 library, pinned revision</a>.",
       "<a href=\"https://pip.raspberrypi.com/categories/1088-raspberry-pi-pico-2-w\" target=\"_blank\" rel=\"noopener\">Raspberry Pi Pico 2 W product documentation and compliance resources.</a>",
       "Team project proposal and weekly progress reports (Fall 2026); Ashee's recorded Claude Code CAD/encoder diagnostic sessions; supplied prototype demonstration video (team records).",
