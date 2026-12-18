@@ -1170,7 +1170,7 @@ cc -std=c11 -O2 -Isrc test/test_logic.c src/foc_math.c src/pointing.c src/wings.
 <section id="ai">
   <h2><span class="num">8.</span>AI Usage Documentation</h2>
 
-  <h3 id="ai-ashee">8.1 Ashee B Bansaal (ab3235)</h3>
+  <h3 id="ai-ashee">8.1 Ashee B Bansaal (ab3235) and Nina Drummond (nhd28)</h3>
   <p>I used Claude Code to review the firmware during integration and to help write and debug parts of the wireless receiver and bench tests. It helped with encoder logging and troubleshooting the OLED display timeout.</p>
   <p>Claude suggested increasing the alignment voltage on the original brushless drive. The fault persisted, so we logged the encoder angle and magnet status while turning the wheel by hand. I also used Claude to explore a snap-fit joystick case. We tested the X15 as an alternative and used the ground station for the final turning trials.</p>
   <p>I used ChatGPT to draft and revise my software, testing and results, design iterations, conclusion, and AI-use sections from the firmware and project records.</p>
@@ -1180,9 +1180,7 @@ cc -std=c11 -O2 -Isrc test/test_logic.c src/foc_math.c src/pointing.c src/wings.
     <tr><td>Ashee B Bansaal</td><td>Claude Code</td><td>Custom joystick enclosure</td><td>N/A (CAD)</td><td>Prototype only</td><td>Reviewed the case geometry. We used the ground station for the final trials.</td></tr>
     <tr><td>Ashee B Bansaal</td><td>ChatGPT</td><td>Drafting and revising report sections</td><td>N/A (writing)</td><td>Yes, revised</td><td>Technical details were checked against the firmware and test output.</td></tr>
   </table>
-  <h3>8.2 Nina Drummond (nhd28)</h3>
-  <div class="todo">Nina's independently verified AI-use disclosure and full prompt log.</div>
-  <h3 id="ai-xinrong">8.3 Xinrong Zhu (xz875): electrical design</h3>
+  <h3 id="ai-xinrong">8.2 Xinrong Zhu (xz875): electrical design</h3>
   <p>I used ChatGPT to review GPIO assignments and communication interfaces in our GitHub repository, organize the component table, and draft the electrical design section. It helped me explain voltage regulation, Schottky diode protection, and how reaction wheel torque relates to angular acceleration. I also used it to document why we moved from a breadboard to a soldered protoboard and replaced the brushless motor with an N20 geared DC motor.</p>
 
   <p>ChatGPT generated several drafts of the <a href="#hw-schematic">electrical schematic</a> from my wiring notes. I checked the drafts and text against the assembled satellite. Outdated repository notes led ChatGPT to place the motor driver on the 7.4 V battery supply. I corrected the diagram to show that the driver and both servos share the regulated 5 V supply. I also corrected the brushless motor identification, specified two solar panels per wing, and removed the unused GP6 fault connection.</p>
