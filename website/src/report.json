@@ -2338,7 +2338,7 @@
     },
     {
      "type": "p",
-     "html": "The 128 × 64 monochrome SSD1306 frame occupies 1,024 bytes. Xinrong's face renderer draws rounded shapes, blinks, eye movements and mood-specific expressions in a framebuffer. Fixed-point easing moves the eyes between positions; randomized gaze and blink timing make idle movement less repetitive. The default face is Xinrong's; a serial command can select Nina's alternate eye renderer."
+     "html": "The 128 × 64 monochrome SSD1306 frame occupies 1,024 bytes. The face renderer draws rounded shapes, blinks, eye movements and mood-specific expressions in a framebuffer. Fixed-point easing moves the eyes between positions; randomized gaze and blink timing make idle movement less repetitive. The default face is <code>face.c</code>; a serial command can select the alternate eye renderer, <code>eyes.c</code>."
     },
     {
      "type": "p",
@@ -2797,33 +2797,6 @@
      ]
     },
     {
-     "type": "h",
-     "id": "",
-     "text": "The simulated satellite"
-    },
-    {
-     "type": "p",
-     "html": "A simulated satellite is a program that stands in for the hardware: it computes how the body, the wheel and the light would move, and feeds the firmware the sensor readings it would see, so the control code can be tested on a laptop before it touches the real satellite. Claude Code wrote both of the simulations we used (Section 8). We decided what they had to model, supplied the bench logs, and checked them against the hardware."
-    },
-    {
-     "type": "p",
-     "html": "<strong>Host tests.</strong> The first simulation is a set of host tests in C. Its physics is a rigid body on a bearing with Coulomb friction and stiction, turned by a reaction wheel on a motor with back-EMF and a current limit, stepped every 0.5 ms. Two light sensors see a lamp by the cosine of their angle (45&deg; either side of the front), plus room light and noise, and the gyro reading is rounded and has a small bias. The firmware's own pointing, angle-mode and solar-panel code runs unchanged in this loop, at its real rates. Each of 15 scenarios is run with 5 random seeds, varying the bearing friction, the body's inertia, the motor's resistance and the light. Re-running it for this report gave 4909 checks with 93 failures: 80 turns that took longer than their settling-time limit, 11 that ended further off than their limit, one moving-light case with sealed bearings, and one check that the light tracker stops in the dark. The model was written for the original brushless motor and the first wheel, so it found logic bugs before we had hardware but cannot predict how the N20 build behaves."
-    },
-    {
-     "type": "p",
-     "html": "<strong>Digital twin.</strong> The second simulation runs the real panel v1 firmware itself. The firmware's C is compiled to WebAssembly against a small stand-in for the Pico SDK, so the same code that runs on the Pico runs in a browser or in Node. Time only moves when the firmware waits or touches hardware, core 1's motor loop is interleaved with core 0's loop at its real period, and every I&sup2;C, ADC and GPIO access is answered by a model of the satellite: the MPU-6050, the two BH1750 light sensors, the SSD1306 screen, the solar cells, servos and touch pad. The physics models the N20 through the DRV8833, the gearbox and the bearings with stiction, and its constants were fitted to our bench telemetry (about 200 s of open-loop wheel steps and the angle-mode tuning run). Wi-Fi and the watchdog are not modelled."
-    },
-    {
-     "type": "img",
-     "src": "report/nina_sim_vs_bench.png",
-     "alt": "Simulated satellite against the bench",
-     "caption": "Figure 22. The bench's best six-step angle-mode run and the digital twin running the same firmware build with the same commands. Top: heading. Bottom: the wheel speed each one commanded."
-    },
-    {
-     "type": "p",
-     "html": "Re-running the twin for this report, its 10 unit tests pass, and replaying the angle-mode run gives a heading within 5.3&deg; rms of the bench (Figure 22). The heading follows the bench closely, including the small wobble while it holds each target. The wheel command does not: on the &minus;20&deg; and &minus;45&deg; steps the twin spins the wheel the other way to the real satellite. So the twin reaches the same heading by a different route, which shows the friction model is still not right in detail, and we would not trust it for wheel speeds or for tuning without checking on the hardware."
-    },
-    {
      "type": "p",
      "html": "We first isolated the motor, sensor buses, display and touch input on the bench. We then logged the assembled satellite over Bluetooth while changing one command at a time. For the motion trials we used the signed gyro rate and the heading obtained by integrating it. The ground station logged the requested wheel speed and the firmware estimate separately."
     },
@@ -2938,8 +2911,178 @@
     },
     {
      "type": "h",
+     "id": "",
+     "text": "The simulated satellite"
+    },
+    {
+     "type": "p",
+     "html": "A simulated satellite is a program that stands in for the hardware: it computes how the body, the wheel and the light would move, and feeds the firmware the sensor readings it would see, so the control code can be tested on a laptop before it touches the real satellite. Claude Code wrote both of the simulations we used (Section 8). We decided what they had to model, supplied the bench logs, and checked them against the hardware."
+    },
+    {
+     "type": "p",
+     "html": "<strong>Host tests.</strong> The first simulation is a set of host tests in C. Its physics is a rigid body on a bearing with Coulomb friction and stiction, turned by a reaction wheel on a motor with back-EMF and a current limit, stepped every 0.5 ms. Two light sensors see a lamp by the cosine of their angle (45&deg; either side of the front), plus room light and noise, and the gyro reading is rounded and has a small bias. The firmware's own pointing, angle-mode and solar-panel code runs unchanged in this loop, at its real rates. Each of 15 scenarios is run with 5 random seeds, varying the bearing friction, the body's inertia, the motor's resistance and the light. Re-running it for this report gave 4909 checks with 93 failures: 80 turns that took longer than their settling-time limit, 11 that ended further off than their limit, one moving-light case with sealed bearings, and one check that the light tracker stops in the dark. The model was written for the original brushless motor and the first wheel, so it found logic bugs before we had hardware but cannot predict how the N20 build behaves."
+    },
+    {
+     "type": "p",
+     "html": "<strong>Digital twin.</strong> The second simulation runs the real panel v1 firmware itself. The firmware's C is compiled to WebAssembly against a small stand-in for the Pico SDK, so the same code that runs on the Pico runs in a browser or in Node. Time only moves when the firmware waits or touches hardware, core 1's motor loop is interleaved with core 0's loop at its real period, and every I&sup2;C, ADC and GPIO access is answered by a model of the satellite: the MPU-6050, the two BH1750 light sensors, the SSD1306 screen, the solar cells, servos and touch pad. The physics models the N20 through the DRV8833, the gearbox and the bearings with stiction, and its constants were fitted to our bench telemetry (about 200 s of open-loop wheel steps and the angle-mode tuning run). Wi-Fi and the watchdog are not modelled."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_sim_vs_bench.png",
+     "alt": "Simulated satellite against the bench",
+     "caption": "Figure 22. The bench's best six-step angle-mode run and the digital twin running the same firmware build with the same commands. Top: heading. Bottom: the wheel speed each one commanded."
+    },
+    {
+     "type": "p",
+     "html": "Re-running the twin for this report, its 10 unit tests pass, and replaying the angle-mode run gives a heading within 5.3&deg; rms of the bench (Figure 22). The heading follows the bench closely, including the small wobble while it holds each target. The wheel command does not: on the &minus;20&deg; and &minus;45&deg; steps the twin spins the wheel the other way to the real satellite. So the twin reaches the same heading by a different route, which shows the friction model is still not right in detail, and we would not trust it for wheel speeds or for tuning without checking on the hardware. We used the same angle sequence for model fitting, so this measures replay agreement. A different light trajectory would provide an independent test of the friction model."
+    },
+    {
+     "type": "h",
      "id": "res-motion",
      "text": "5.1 Motion control"
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Earlier brushless drive"
+    },
+    {
+     "type": "p",
+     "html": "We used the USB serial bench firmware to test the motor and sensors before trying the encoder-dependent controller. The bench timer advances electrical phase every 100 µs using Δθ = 2πf<sub>e</sub>Δt while the foreground loop reads I²C and prints diagnostics. In the <code>m</code> test it holds the body still for gyro bias estimation, ramps to +100 electrical Hz at 40 Hz/s, holds, reverses, holds and ramps down. With seven pole pairs, the field’s corresponding mechanical reference is 100 × 60 / 7 ≈ 857 rpm. The rotor can fall out of sync with that field, so this number is a command. The bench samples all three gyro axes about every 20 ms, subtracts a stationary bias, integrates each rate over elapsed time and reports the largest peak-to-peak angle change. One suspended-body trial was reported at about 17° of swing. We did not have an independent angle calibration for that trial."
+    },
+    {
+     "type": "p",
+     "html": "The 2204 driver repeatedly failed its rotor-motion check at startup. Increasing the alignment voltage from 2 V to 4 V did not clear the fault. We added raw angle, unwrapped displacement and magnet status to the encoder output. Across eight consecutive samples the raw reading changed by only one count, equivalent to 360°/4,096 ≈ 0.088°."
+    },
+    {
+     "type": "raw",
+     "html": "<svg class=\"plot\" viewBox=\"0 0 680 240\" role=\"img\" aria-label=\"Eight observed samples switching between 1281 and 1282 counts\">\n      <rect x=\"0\" y=\"0\" width=\"680\" height=\"240\" fill=\"#f8fafc\"></rect>\n      <g stroke=\"#cbd5e1\" stroke-width=\"1\"><path d=\"M70 55H640 M70 105H640 M70 155H640\"></path></g>\n      <g fill=\"#475569\" font-size=\"13\"><text x=\"16\" y=\"59\">1283</text><text x=\"16\" y=\"109\">1282</text><text x=\"16\" y=\"159\">1281</text><text x=\"65\" y=\"200\">1</text><text x=\"147\" y=\"200\">2</text><text x=\"228\" y=\"200\">3</text><text x=\"309\" y=\"200\">4</text><text x=\"391\" y=\"200\">5</text><text x=\"472\" y=\"200\">6</text><text x=\"553\" y=\"200\">7</text><text x=\"635\" y=\"200\">8</text><text x=\"290\" y=\"225\">Sample index</text></g>\n      <path d=\"M70 40V180H640\" stroke=\"#475569\" fill=\"none\"></path>\n      <polyline points=\"70,105 151,155 233,155 314,105 396,105 477,155 559,105 640,105\" fill=\"none\" stroke=\"#b31b1b\" stroke-width=\"3\"></polyline>\n      <g fill=\"#b31b1b\"><circle cx=\"70\" cy=\"105\" r=\"4\"></circle><circle cx=\"151\" cy=\"155\" r=\"4\"></circle><circle cx=\"233\" cy=\"155\" r=\"4\"></circle><circle cx=\"314\" cy=\"105\" r=\"4\"></circle><circle cx=\"396\" cy=\"105\" r=\"4\"></circle><circle cx=\"477\" cy=\"155\" r=\"4\"></circle><circle cx=\"559\" cy=\"105\" r=\"4\"></circle><circle cx=\"640\" cy=\"105\" r=\"4\"></circle></g>\n      <text x=\"70\" y=\"22\" fill=\"#1d2330\" font-size=\"15\" font-weight=\"600\">Raw AS5600 encoder counts</text>\n    </svg>",
+     "caption": "Figure 12a. Eight raw readings preserved verbatim in our encoder-debug transcript. The x-axis is sample index because exact sample timestamps were not recorded in this excerpt."
+    },
+    {
+     "type": "p",
+     "html": "We turned the wheel by hand during a second diagnostic and watched the AS5600 angle and magnet status together. The <code>e</code> stream reads the 12-bit angle and unwrapped change, checks the detected/weak/strong flags at 0x0B, and reads AGC and field magnitude starting at 0x1A. The approximate values below come from that bench run."
+    },
+    {
+     "type": "table",
+     "caption": "Encoder magnet diagnostic (approximate values transcribed from the recorded session)",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Elapsed",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Field magnitude (raw)",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Magnet status",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Accumulated indicated turn",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Start",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "~1,470",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Detected, weak/far",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "0°",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "~8 s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "~1,390",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Weak/far",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "+11°",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "~12 s",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "~1,050",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Weak/far",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "+31°",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "~15 s onward",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "~230",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "Not detected",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "~+37°, then stuck",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "p",
+     "html": "The bench test narrowed the problem to the encoder’s ability to follow the magnet through a turn. I²C communication succeeded during the initial samples, yet the angle moved only one count. During the hand-turn test the sensor eventually lost magnet detection. Together with the unsuccessful 2 V to 4 V alignment change, this points to intermittent magnetic coupling as a likely cause. A loose, off-center or misaligned magnet could cause this behavior, and we did not isolate which mechanical condition applied."
     },
     {
      "type": "h",
@@ -2957,7 +3100,7 @@
     },
     {
      "type": "p",
-     "html": "Before tuning, we stepped the wheel from rest to different speeds and measured how far the body moved. The usable window was narrow: 600 rpm did not move the body at all, 700 rpm moved it 1&deg; to 4&deg;, and 800 rpm turned it about 175&deg; (Figure 23). This is why the controller kicks with 700 rpm and then brakes as soon as the body moves."
+     "html": "With the N20 installed, before tuning, we stepped the wheel from rest to different speeds and measured how far the body moved. The usable window was narrow: 600 rpm did not move the body at all, 700 rpm moved it 1&deg; to 4&deg;, and 800 rpm turned it about 175&deg; (Figure 23). This is why the controller kicks with 700 rpm, brakes as soon as the body moves, and checks the gyro before applying another kick."
     },
     {
      "type": "img",
@@ -2972,7 +3115,7 @@
     },
     {
      "type": "p",
-     "html": "Each tuning run was the sequence +20&deg;, &minus;20&deg;, +45&deg;, &minus;45&deg;, +90&deg;, 0&deg;. We scored each run as the rms of the final errors plus 10 for every step that ended more than 5&deg; off target or tripped the safety stop, so lower is better. Table 11 lists the runs in the order we did them; ! marks a safety stop."
+     "html": "Each tuning run was the sequence +20&deg;, &minus;20&deg;, +45&deg;, &minus;45&deg;, +90&deg;, 0&deg;. We scored each run as the rms of the final errors plus 10 for every step that ended more than 5&deg; off target or tripped the safety stop, so lower is better; a low final RMS alone could otherwise conceal a failed turn. Table 11 lists the runs in the order we did them; ! marks a safety stop."
     },
     {
      "type": "table",
@@ -3113,157 +3256,6 @@
      "caption": "Figure 25. Best run. The body approaches each target at a steady rate and stops a few degrees short. Once it is within 3&deg; it locks, and it stays locked unless it drifts past 6&deg;, which is why final errors of up to 4.3&deg; remain. The wheel reaches &minus;803 rpm on the +90&deg; step, close to its 820 rpm limit."
     },
     {
-     "type": "h",
-     "id": "",
-     "text": "Software test record: motor bring-up and heading accuracy"
-    },
-    {
-     "type": "p",
-     "html": "<strong>Early brushless drive.</strong> We used the USB serial bench firmware to test the motor and sensors before trying the encoder-dependent controller. The bench timer advances electrical phase every 100 µs using Δθ = 2πf<sub>e</sub>Δt while the foreground loop reads I²C and prints diagnostics. In the <code>m</code> test it holds the body still for gyro bias estimation, ramps to +100 electrical Hz at 40 Hz/s, holds, reverses, holds and ramps down. With seven pole pairs, the field’s corresponding mechanical reference is 100 × 60 / 7 ≈ 857 rpm. The rotor can fall out of sync with that field, so this number is a command. The bench samples all three gyro axes about every 20 ms, subtracts a stationary bias, integrates each rate over elapsed time and reports the largest peak-to-peak angle change. One suspended-body trial was reported at about 17° of swing. We did not have an independent angle calibration for that trial."
-    },
-    {
-     "type": "p",
-     "html": "The 2204 driver repeatedly failed its rotor-motion check at startup. Increasing the alignment voltage from 2 V to 4 V did not clear the fault. We added raw angle, unwrapped displacement and magnet status to the encoder output. Across eight consecutive samples the raw reading changed by only one count, equivalent to 360°/4,096 ≈ 0.088°."
-    },
-    {
-     "type": "raw",
-     "html": "<svg class=\"plot\" viewBox=\"0 0 680 240\" role=\"img\" aria-label=\"Eight observed samples switching between 1281 and 1282 counts\">\n      <rect x=\"0\" y=\"0\" width=\"680\" height=\"240\" fill=\"#f8fafc\"></rect>\n      <g stroke=\"#cbd5e1\" stroke-width=\"1\"><path d=\"M70 55H640 M70 105H640 M70 155H640\"></path></g>\n      <g fill=\"#475569\" font-size=\"13\"><text x=\"16\" y=\"59\">1283</text><text x=\"16\" y=\"109\">1282</text><text x=\"16\" y=\"159\">1281</text><text x=\"65\" y=\"200\">1</text><text x=\"147\" y=\"200\">2</text><text x=\"228\" y=\"200\">3</text><text x=\"309\" y=\"200\">4</text><text x=\"391\" y=\"200\">5</text><text x=\"472\" y=\"200\">6</text><text x=\"553\" y=\"200\">7</text><text x=\"635\" y=\"200\">8</text><text x=\"290\" y=\"225\">Sample index</text></g>\n      <path d=\"M70 40V180H640\" stroke=\"#475569\" fill=\"none\"></path>\n      <polyline points=\"70,105 151,155 233,155 314,105 396,105 477,155 559,105 640,105\" fill=\"none\" stroke=\"#b31b1b\" stroke-width=\"3\"></polyline>\n      <g fill=\"#b31b1b\"><circle cx=\"70\" cy=\"105\" r=\"4\"></circle><circle cx=\"151\" cy=\"155\" r=\"4\"></circle><circle cx=\"233\" cy=\"155\" r=\"4\"></circle><circle cx=\"314\" cy=\"105\" r=\"4\"></circle><circle cx=\"396\" cy=\"105\" r=\"4\"></circle><circle cx=\"477\" cy=\"155\" r=\"4\"></circle><circle cx=\"559\" cy=\"105\" r=\"4\"></circle><circle cx=\"640\" cy=\"105\" r=\"4\"></circle></g>\n      <text x=\"70\" y=\"22\" fill=\"#1d2330\" font-size=\"15\" font-weight=\"600\">Raw AS5600 encoder counts</text>\n    </svg>",
-     "caption": "Figure 12a. Eight raw readings preserved verbatim in Ashee's encoder-debug transcript. The x-axis is sample index because exact sample timestamps were not recorded in this excerpt."
-    },
-    {
-     "type": "p",
-     "html": "We turned the wheel by hand during a second diagnostic and watched the AS5600 angle and magnet status together. The <code>e</code> stream reads the 12-bit angle and unwrapped change, checks the detected/weak/strong flags at 0x0B, and reads AGC and field magnitude starting at 0x1A. The approximate values below come from that bench run."
-    },
-    {
-     "type": "table",
-     "caption": "Encoder magnet diagnostic (approximate values transcribed from the recorded session)",
-     "rows": [
-      [
-       {
-        "h": true,
-        "html": "Elapsed",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Field magnitude (raw)",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Magnet status",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Accumulated indicated turn",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Start",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "~1,470",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Detected, weak/far",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "0°",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "~8 s",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "~1,390",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Weak/far",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "+11°",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "~12 s",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "~1,050",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Weak/far",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "+31°",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "~15 s onward",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "~230",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "Not detected",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "~+37°, then stuck",
-        "span": 1
-       }
-      ]
-     ],
-     "empty": false
-    },
-    {
-     "type": "p",
-     "html": "The bench test narrowed the problem to the encoder’s ability to follow the magnet through a turn. I²C communication succeeded during the initial samples, yet the angle moved only one count. During the hand-turn test the sensor eventually lost magnet detection. Together with the unsuccessful 2 V to 4 V alignment change, this points to intermittent magnetic coupling as a likely cause. A loose, off-center or misaligned magnet could cause this behavior, and we did not isolate which mechanical condition applied."
-    },
-    {
-     "type": "p",
-     "html": "<strong>N20 wheel steps and heading tuning.</strong> With the N20 installed, we stepped the wheel command from rest and measured the body rotation (Figure 23). A 600 rpm command produced no visible rotation. At 700 rpm the body moved 1° to 4°. At 800 rpm it turned approximately 175°. This sharp change explains why we used a 700 rpm kick and checked the gyro before applying another one."
-    },
-    {
-     "type": "p",
-     "html": "We commanded +20°, −20°, +45°, −45°, +90° and 0° in order. For each completed sequence we computed the square root of the mean squared final errors (Table 11). The tuning score added ten points per step ending more than 5° away or triggering a safety stop. A low final RMS alone could otherwise conceal a failed turn."
-    },
-    {
      "type": "p",
      "html": "The debounced run had two penalties. Tightening the lock band to 2°/4° then produced a safety stop with a −70.2° error. With filtered slow-motion detection and unloading at saturation, both final runs completed all six steps within 4.3°. The approach took about 5–10 s. A commanded −803 rpm on the +90° step left only 17 rpm of additional command range in that direction."
     },
@@ -3279,153 +3271,15 @@
     {
      "type": "h",
      "id": "",
-     "text": "Light-angle calibration"
+     "text": "Earlier brushless simulation"
     },
     {
      "type": "p",
-     "html": "We swept a flashlight around the satellite and recorded 33 angles from &minus;85&deg; to +90&deg;. The fitted model reproduces them within 1.9&deg; rms (Figure 26). Both sensors see the light only between about &minus;25&deg; and +50&deg;. Outside that band one sensor reads zero, r saturates at &plusmn;1, and the satellite only knows which side the light is on. In that case it turns toward the brighter side until both sensors see the light again."
-    },
-    {
-     "type": "img",
-     "src": "report/nina_light_calibration.png",
-     "alt": "Flashlight calibration sweep",
-     "caption": "Figure 26. Flashlight calibration sweep (33 angles). Top: lux on each sensor. Bottom: measured r and the 41-point lookup table. Shaded: the band where both sensors see the light."
-    },
-    {
-     "type": "h",
-     "id": "",
-     "text": "Following a moving light"
+     "html": "Before changing motors we ran <code>test_logic.c</code> with a 0.5 ms plant step, a 1 ms wheel PI update, a 10 ms pointing step and 20 ms light samples. This model included back-EMF, phase resistance, current limiting and a simulated encoder. The speed limits and commands in the next table belong to this earlier model."
     },
     {
      "type": "p",
-     "html": "We put the satellite in Follow the light and carried a flashlight around it by hand. Over the first 98 s the body turned through 205&deg; (&minus;140&deg; to +65&deg;), and the light stayed within &plusmn;10&deg; of the front 59% of the time, with an 11&deg; rms error. The flat parts of the middle plot near +19&deg; and &minus;13&deg; are where the body was turning at its 17&deg;/s rate limit and could not keep up. After 100 s we moved the light faster than that limit, and the satellite lost it for a few seconds before finding it again."
-    },
-    {
-     "type": "img",
-     "src": "report/nina_follow_light.png",
-     "alt": "Follow the light bench run",
-     "caption": "Figure 27. Follow the light. Top: body heading. Middle: light angle from the front (shaded: &plusmn;10&deg;). Bottom: wheel speed, which stays near &plusmn;600 rpm."
-    },
-    {
-     "type": "h",
-     "id": "",
-     "text": "Solar-panel output"
-    },
-    {
-     "type": "p",
-     "html": "We measured each panel in room light and facing a flashlight:"
-    },
-    {
-     "type": "table",
-     "caption": "Table 12. Solar-panel voltage",
-     "rows": [
-      [
-       {
-        "h": true,
-        "html": "Panel",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Room light (mV)",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Facing the flashlight (mV)",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Difference (mV)",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Right",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "2487",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "2584",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "97",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Left",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "1730",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "1992",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "262",
-        "span": 1
-       }
-      ]
-     ],
-     "empty": false
-    },
-    {
-     "type": "p",
-     "html": "The cells are already close to their maximum voltage in room light, so the flashlight only adds 97 to 262 mV. Because of this, the tracker works on the voltage above room light and ignores changes under 5 mV. ADC noise after 32-sample averaging is about 3 mV. To see how strongly the voltage depends on tilt, we swept both servos from &minus;80&deg; to +85&deg; at 5&deg;/s in room light (Figure 28)."
-    },
-    {
-     "type": "img",
-     "src": "report/nina_panel_sweep.png",
-     "alt": "Panel voltage against tilt",
-     "caption": "Figure 28. Panel voltage against tilt. Each panel stays within about 40 mV of its peak over roughly 60&deg; of tilt, which is why the tracker sweeps in 10&deg; steps instead of following small slopes."
-    },
-    {
-     "type": "h",
-     "id": "",
-     "text": "Software test record: flashlight tracking and model validation"
-    },
-    {
-     "type": "p",
-     "html": "We recorded 33 flashlight positions from −85° to +90°. The fitted lookup gave 1.9° RMS error on the calibration sweep (Figure 26). Both sensors saw the beam between roughly −25° and +50°. Farther out, one reading reached zero and the ratio saturated at ±1. The sign still selected a turn direction, but many source angles produced the same ratio."
-    },
-    {
-     "type": "p",
-     "html": "During the first 98 s of a moving-light run the body turned from −140° to +65° (Figure 27). The estimated light bearing stayed within ±10° for 59% of the interval, about 58 s, with 11° RMS error. The traces flattened near +19° and −13° while the body ran at its rate limit. When we moved the light faster after 100 s, the satellite temporarily lost it and then reacquired it. Calibration error and moving-target error differ because the latter includes actuator limits and the time needed to turn."
-    },
-    {
-     "type": "p",
-     "html": "The right panel rose from 2,487 to 2,584 mV under the flashlight. The left rose from 1,730 to 1,992 mV (Table 12). The brighter baseline on the right would bias any comparison of raw panel voltages. We therefore reference each wing to its own ambient level. Sweeping from −80° to +85° at 5°/s showed a broad maximum, within about 40 mV of peak over roughly 60° (Figure 28). Small changes near that peak give weak evidence of an exact optimum."
-    },
-    {
-     "type": "p",
-     "html": "<strong>Replaying the physical sequence.</strong> The team’s WebAssembly replay passed ten unit tests and followed the bench heading with a 5.3° RMS difference (Figure 22). On the −20° and −45° steps, however, the simulated wheel command had the opposite sign from the physical run. We used the same angle sequence for model fitting, so this measures replay agreement. A different light trajectory would provide an independent test of the friction model."
-    },
-    {
-     "type": "p",
-     "html": "<strong>Earlier brushless simulation.</strong> Before changing motors we ran <code>test_logic.c</code> with a 0.5 ms plant step, a 1 ms wheel PI update, a 10 ms pointing step and 20 ms light samples. This model included back-EMF, phase resistance, current limiting and a simulated encoder. Of 4,055 checks, 4,050 passed. All five failures involved the settling deadline for the +170° high-drag case. The speed limits and commands in the next table belong to this earlier model."
-    },
-    {
-     "type": "p",
-     "html": "Each of 15 body scenarios runs with five deterministic noise seeds. Every run checks the last time the absolute pointing error exceeded 5°, the final absolute error against the scenario limit, and a peak relative wheel speed under 2,300 rpm. The simulated −90° and +60° cases each have an 8 s settling limit and a 4° final-error limit. With the source behind at +170°, the limits are 25 s sealed and 15 s with seals out, with a 4° final-error limit for both. Across the full suite, 4,050 of 4,055 assertions passed. All five failures were the same sealed-bearing settling test, once per seed."
+     "html": "Every run checks the last time the absolute pointing error exceeded 5°, the final absolute error against the scenario limit, and a peak relative wheel speed under 2,300 rpm. The simulated −90° and +60° cases each have an 8 s settling limit and a 4° final-error limit. With the source behind at +170°, the limits are 25 s sealed and 15 s with seals out, with a 4° final-error limit for both. Across the full suite, 4,050 of 4,055 assertions passed. All five failures were the same sealed-bearing settling test, once per seed."
     },
     {
      "type": "table",
@@ -3603,6 +3457,128 @@
     },
     {
      "type": "h",
+     "id": "",
+     "text": "Light-angle calibration"
+    },
+    {
+     "type": "p",
+     "html": "We swept a flashlight around the satellite and recorded 33 angles from &minus;85&deg; to +90&deg;. The fitted model reproduces them within 1.9&deg; rms (Figure 26). Both sensors see the light only between about &minus;25&deg; and +50&deg;. Outside that band one sensor reads zero, r saturates at &plusmn;1, and many source angles produce the same ratio, so the satellite only knows which side the light is on. In that case it turns toward the brighter side until both sensors see the light again."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_light_calibration.png",
+     "alt": "Flashlight calibration sweep",
+     "caption": "Figure 26. Flashlight calibration sweep (33 angles). Top: lux on each sensor. Bottom: measured r and the 41-point lookup table. Shaded: the band where both sensors see the light."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Following a moving light"
+    },
+    {
+     "type": "p",
+     "html": "We put the satellite in Follow the light and carried a flashlight around it by hand. Over the first 98 s the body turned through 205&deg; (&minus;140&deg; to +65&deg;), and the light stayed within &plusmn;10&deg; of the front 59% of the time (about 58 s), with an 11&deg; rms error. The flat parts of the middle plot near +19&deg; and &minus;13&deg; are where the body was turning at its 17&deg;/s rate limit and could not keep up. After 100 s we moved the light faster than that limit, and the satellite lost it for a few seconds before finding it again. Calibration error and moving-target error differ because the latter includes actuator limits and the time needed to turn."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_follow_light.png",
+     "alt": "Follow the light bench run",
+     "caption": "Figure 27. Follow the light. Top: body heading. Middle: light angle from the front (shaded: &plusmn;10&deg;). Bottom: wheel speed, which stays near &plusmn;600 rpm."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Solar-panel output"
+    },
+    {
+     "type": "p",
+     "html": "We measured each panel in room light and facing a flashlight:"
+    },
+    {
+     "type": "table",
+     "caption": "Table 12. Solar-panel voltage",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Panel",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Room light (mV)",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Facing the flashlight (mV)",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Difference (mV)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Right",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "2487",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "2584",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "97",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Left",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1730",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "1992",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "262",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "p",
+     "html": "The cells are already close to their maximum voltage in room light, so the flashlight only adds 97 to 262 mV. Because of this, the tracker works on the voltage above room light and ignores changes under 5 mV; the right panel's brighter baseline would otherwise bias any comparison of raw panel voltages, so each panel is referenced to its own room-light level. ADC noise after 32-sample averaging is about 3 mV. To see how strongly the voltage depends on tilt, we swept both servos from &minus;80&deg; to +85&deg; at 5&deg;/s in room light (Figure 28). Small changes near the broad peak give weak evidence of an exact optimum."
+    },
+    {
+     "type": "img",
+     "src": "report/nina_panel_sweep.png",
+     "alt": "Panel voltage against tilt",
+     "caption": "Figure 28. Panel voltage against tilt. Each panel stays within about 40 mV of its peak over roughly 60&deg; of tilt, which is why the tracker sweeps in 10&deg; steps instead of following small slopes."
+    },
+    {
+     "type": "h",
      "id": "res-wireless",
      "text": "5.3 Wireless communication"
     },
@@ -3706,7 +3682,7 @@
     },
     {
      "type": "p",
-     "html": "We counted delivery from the satellite's timestamps: a gap of two periods means one packet was lost. Jitter is measured relative to the fastest packet in each recording, because the two clocks are not synchronized, so it is not the absolute latency. The drop count is an upper bound, because the logs do not separate real link failures from the times we reset or reflashed the satellite ourselves."
+     "html": "We counted delivery from the satellite's timestamps: a gap of two periods (400 ms instead of 200 ms at 5 Hz) means one packet was lost, and summing these inferred losses within recordings gives the delivery figure. Jitter is measured relative to the fastest packet in each recording, because the two clocks are not synchronized, so it is not the absolute latency. The drop count is an upper bound, because the logs do not separate real link failures from the times we reset or reflashed the satellite ourselves. The high delivery fraction describes periods when the link was connected and leaves out downtime between recordings. A 2.1 s telemetry gap exceeds the 1.5 s command timeout, although telemetry loss alone cannot tell us which commands reached the satellite."
     },
     {
      "type": "p",
@@ -3715,23 +3691,11 @@
     {
      "type": "h",
      "id": "",
-     "text": "Software test record: wireless communication"
+     "text": "Protocol host test"
     },
     {
      "type": "p",
-     "html": "<strong>Bluetooth ground-station measurements.</strong> The station received 83,738 packets across 60 continuous recordings (Table 13). At 5 Hz two successive satellite timestamps should differ by 200 ms. A 400 ms interval indicates one missing packet. Summing inferred losses within recordings gave 99.6% delivery. We also counted 152 gaps longer than 300 ms, with a maximum of 2.1 s."
-    },
-    {
-     "type": "p",
-     "html": "The computer and satellite clocks were unsynchronized. Within each recording we subtracted the smallest arrival-time offset from the other offsets. The resulting jitter had a median of 40 ms and a 95th percentile of 180 ms. This method measures variation in delivery time. It cannot give absolute one-way latency."
-    },
-    {
-     "type": "p",
-     "html": "We recorded 132 connections and 120 drops, including 75 laptop Bluetooth drops, 35 silence timeouts and 10 other errors. The counts include resets and reflashing. The high delivery fraction describes periods when the link was connected. It leaves out downtime between recordings. A 2.1 s telemetry gap exceeds the 1.5 s command timeout, although telemetry loss alone cannot tell us which commands reached the satellite."
-    },
-    {
-     "type": "p",
-     "html": "<strong>X15 packet and receiver tests.</strong> We built <code>tools/test_host.c</code> with the same <code>protocol.c</code> codec and <code>control.c</code> state machine used by the satellite. All 33 assertions passed. These are direct function tests with a synthetic clock. <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/tests/protocol_host.txt\" target=\"_blank\" rel=\"noopener\">Host test output</a>."
+     "html": "We built <code>tools/test_host.c</code> with the same <code>protocol.c</code> codec and <code>control.c</code> state machine used by the satellite. All 33 assertions passed. These are direct function tests with a synthetic clock. <a href=\"https://ashee-b-bansaal.github.io/pat-pat-satellite-report/tests/protocol_host.txt\" target=\"_blank\" rel=\"noopener\">Host test output</a>."
     },
     {
      "type": "table",
@@ -3825,6 +3789,11 @@
      "empty": false
     },
     {
+     "type": "h",
+     "id": "",
+     "text": "Handheld UDP link"
+    },
+    {
      "type": "p",
      "html": "The controller’s View button schedules 1,000 heartbeat transmissions at a nominal 20 ms interval, about 20 s for an uninterrupted run. At each successful <code>udp_sendto()</code>, the remote stores the send time in a 256-entry ring indexed by sequence number. When a matching successful ACK arrives, it subtracts that timestamp and clears the slot so a second reply cannot increment the count again. <code>stat_sent</code> increments only when lwIP accepts a send. The displayed counters accumulate from startup, so a per-burst loss calculation needs before/after count differences and time for trailing replies. The percentile histogram is also cumulative. To isolate burst percentiles, the firmware would need to reset the histogram or record the individual RTTs for that burst."
     },
@@ -3848,7 +3817,7 @@
     },
     {
      "type": "p",
-     "html": "We drove the satellite from the Controller page (Figure 29) over Bluetooth, switching between left, right and hold still at speeds from 4 to 30&deg;/s. The telemetry logged the requested rate and the gyro's body rate at 5 Hz. To measure how well the body follows a request, we used only the samples where the request had not changed for at least 1 s, which gave 171 s of steady turning."
+     "html": "We drove the satellite from the Controller page (Figure 29) over Bluetooth, switching between left, right and hold still at speeds from 4 to 30&deg;/s. The telemetry logged the requested rate and the gyro's body rate at 5 Hz. To measure how well the body follows a request, we used only the samples where the request had not changed for at least 1 s, which gave 857 samples (171.4 s at 5 Hz) of steady turning. We compare rate in the requested direction, so a negative lower quartile means that the body sometimes moved the other way."
     },
     {
      "type": "img",
@@ -4076,7 +4045,7 @@
     },
     {
      "type": "p",
-     "html": "Requests above 17.2&deg;/s are capped by the firmware's maximum rate (0.3 rad/s), so asking for 20 or 30&deg;/s gives the same result. At 14 to 17&deg;/s the median rate is within 3&deg;/s of the request and the body turns the right way 84 to 91% of the time. At low speeds it does much worse: at 4 to 10&deg;/s the body is stopped or moving backward 30 to 45% of the time. Figure 31 shows why. The body does not turn smoothly. It sticks in the bearings, the controller kicks the wheel until it breaks free, and it then lurches past the requested rate, about once a second. The average follows the request, but each sample swings by 10&deg;/s or more. This is the same bearing stiction we saw in Section 5.1."
+     "html": "Requests above 17.2&deg;/s are capped by the firmware's maximum rate (0.3 rad/s), so asking for 20 or 30&deg;/s gives the same result, although the measured body can briefly exceed that value after breaking free. At 14 to 17&deg;/s the median rate is within 3&deg;/s of the request and the body turns the right way 84 to 91% of the time. At low speeds it does much worse: at 4 to 10&deg;/s the body is stopped or moving backward 30 to 45% of the time, and at 4&deg;/s the middle half of the samples spans nearly 20&deg;/s, so the median alone hides substantial reversals. Figure 31 shows why. The body does not turn smoothly. It sticks in the bearings, the controller kicks the wheel until it breaks free, and it then lurches past the requested rate, about once a second. The average follows the request, but each sample swings by 10&deg;/s or more. This is the same bearing stiction we saw in Section 5.1."
     },
     {
      "type": "p",
@@ -4085,19 +4054,11 @@
     {
      "type": "h",
      "id": "",
-     "text": "Software test record: manual turning and controller tests"
+     "text": "Handheld controller logic"
     },
     {
      "type": "p",
-     "html": "We switched between left, right and hold on the Controller page. We kept samples only after the request had been steady for at least one second. The six groups contain 857 samples, equivalent to 171.4 s at 5 Hz (Table 14). We compare rate in the requested direction, so a negative lower quartile means that the body sometimes moved the other way."
-    },
-    {
-     "type": "p",
-     "html": "The last group combines requests of 20–30°/s because the controller clips them to 0.3 rad/s. The measured body can briefly exceed that value after breaking free. At 4°/s the middle half of the samples spanned nearly 20°/s, so the median alone hides substantial reversals. In one run at about 75 s the wheel command reached 820 rpm. The body stopped even with a 14°/s request because the controller could no longer increase wheel momentum in that direction."
-    },
-    {
-     "type": "p",
-     "html": "<strong>Handheld controller logic.</strong> We tested the command logic by giving <code>ctl_apply()</code> decoded packets and advancing a synthetic clock through <code>ctl_tick()</code>. The checks covered a nonzero rate taking over from AUTO, a zero rate leaving AUTO active, repeated DANCE requests during one sequence, STOP during DANCE, nudge expiry, stale sequence numbers and owner takeover. This exercises the commands independently of Bluetooth delivery. We did not measure button-to-motion time on the assembled satellite."
+     "html": "We tested the command logic by giving <code>ctl_apply()</code> decoded packets and advancing a synthetic clock through <code>ctl_tick()</code>. The checks covered a nonzero rate taking over from AUTO, a zero rate leaving AUTO active, repeated DANCE requests during one sequence, STOP during DANCE, nudge expiry, stale sequence numbers and owner takeover. This exercises the commands independently of Bluetooth delivery. We did not measure button-to-motion time on the assembled satellite."
     },
     {
      "type": "h",
@@ -4257,20 +4218,7 @@
     },
     {
      "type": "p",
-     "html": "Tiredness followed the design: 5% per pat, 1% per second of wheel use, and a steady 2% per second fall once the satellite was left alone. Between 150 and 230 s it stayed at 100% because every pat restarts the 5 s rest timer. The telemetry saw fewer than half of the pats the firmware counted, because a quick tap often falls between two 5 Hz samples, so the firmware's counter is the real measurement and the tick marks in Figure 32 undercount. We did not count the pats by hand, so we cannot say whether the firmware missed any. Logging each pat as an event, instead of sampling the pin, would make that check possible."
-    },
-    {
-     "type": "h",
-     "id": "",
-     "text": "Software test record: touch and interactive behavior"
-    },
-    {
-     "type": "p",
-     "html": "During a 4.5-minute run the firmware counted 126 pats (Table 15). The 5 Hz pin samples showed only 57 touches. The pin can rise and fall between two 200 ms telemetry frames, while the 30 ms face task sees both edges. We used the cumulative counter for event totals. A difference of 69 between these records cannot by itself establish how many physical taps the touch sensor missed."
-    },
-    {
-     "type": "p",
-     "html": "Across 152 touches in three sessions, the median increase was five percentage points per pat. While turning, the score rose from 62% to 99% in 38 s, or 0.97 points/s. During recovery it fell from 100% to 44% in 28 s, or 2 points/s. These rates agree with the increments in the code."
+     "html": "Tiredness followed the increments in the code: 5% per pat, 1% per second of wheel use (62% to 99% in 38 s, or 0.97 points/s), and a steady 2% per second fall once the satellite was left alone (100% to 44% in 28 s). Between 150 and 230 s it stayed at 100% because every pat restarts the 5 s rest timer. The telemetry saw fewer than half of the pats the firmware counted, because the pin can rise and fall between two 200 ms telemetry frames, while the 30 ms face task sees both edges, so the firmware's counter is the real measurement and the tick marks in Figure 32 undercount. We did not count the pats by hand, so we cannot say whether the firmware missed any. Logging each pat as an event, instead of sampling the pin, would make that check possible."
     },
     {
      "type": "h",
@@ -4365,24 +4313,11 @@
     },
     {
      "type": "p",
-     "html": "<strong>Cut-off writes.</strong> At first the screen showed a dotted vertical line, and parts of old faces stayed frozen on it (Figure 33). The counter showed that every page write was failing (Figure 34). The cause was a timing error: the Pico SDK's I&sup2;C timeout covers the whole transfer, not each byte. One page is 129 bytes, and at 400 kHz with 9 clock cycles per byte that takes 129 &times; 9 / 400,000 = 2.9 ms, so a flat 2 ms timeout stopped every page part-way. The bytes that did arrive landed in the right place, and the rest of each page kept whatever was there before. We changed the timeout to twice the transfer's time on the wire, and the failure count dropped from 100 per second to zero. Slowing the bus down would have made the transfers longer and the problem worse. The one later burst of 2,136 failures, about 200 per second (every command and every pixel write), lasted about 10 s and then stopped by itself, which points to the screen's connection coming loose for a moment."
+     "html": "<strong>Cut-off writes.</strong> At first the screen showed a dotted vertical line, and parts of old faces stayed frozen on it (Figure 33). The counter showed that every page write was failing (Figure 34), even though the OLED still acknowledged its address. The cause was a timing error: the Pico SDK's I&sup2;C timeout covers the whole transfer, not each byte. One page is 129 bytes, and at 400 kHz with 9 clock cycles per byte that takes 129 &times; 9 / 400,000 = 2.9 ms, so a flat 2 ms timeout stopped every page part-way. The bytes that did arrive landed in the right place, and the rest of each page kept whatever was there before. We changed the timeout to twice the transfer's time on the wire, and the failure count dropped from 100 per second to zero. Slowing the bus down would have made the transfers longer and the problem worse. The one later burst of 2,136 failures, about 200 per second (every command and every pixel write), lasted about 10 s and then stopped by itself, which points to the screen's connection coming loose for a moment. That rate exceeds one failure per nominal page interval, so we cannot interpret it as a count of distinct missed frames; we would log command and data failures separately to isolate another burst."
     },
     {
      "type": "p",
      "html": "<strong>Timing.</strong> One page is sent per 10 ms tick, so a frame takes 80 ms (12.5 frames per second), and the 2.9 ms page write uses about 30% of each tick on core 0. The face looked smooth, and the 100 Hz loop kept its timing (Section 5.8)."
-    },
-    {
-     "type": "h",
-     "id": "",
-     "text": "Software test record: OLED display"
-    },
-    {
-     "type": "p",
-     "html": "We checked for an acknowledgment at 0x3C and inspected a white fill and fine checkerboard. The display answered in all three self-test runs. With the original 2 ms timeout the firmware counted 21,103 failed writes in 210 s, about 100 per second (Table 16). That matches the attempted page rate. The OLED could acknowledge its address even though the page transfers were cut short."
-    },
-    {
-     "type": "p",
-     "html": "After extending the timeout, the counter generally stayed at zero. One session still had a burst of 2,136 errors in about 10 s. That rate exceeds one failure per nominal page interval, so we cannot interpret it as a count of distinct missed frames. We would log command and data failures separately to isolate another burst."
     },
     {
      "type": "img",
@@ -4434,6 +4369,10 @@
      "src": "report/nina_cad_drive.png",
      "alt": "The drive from the 2204 to the N20",
      "caption": "Figure 37. The wheel drive. Left: the 2204 with the AS5600 carrier (section). Middle: the first N20 adapter on the old deck (section). Right: the final top element with the N20 dropped through the deck."
+    },
+    {
+     "type": "p",
+     "html": "On the N20 build, the gearbox and bearing changed the control problem. At low wheel commands, bearing friction could hold the body still through the entire speed change. At higher commands the body kept rotating after the wheel reached its target. The step tests in Section 5.1 gave us a way to choose the initial kick without assuming a linear relationship between wheel speed and body angle."
     },
     {
      "type": "h",
@@ -4491,100 +4430,13 @@
     },
     {
      "type": "h",
-     "id": "",
-     "text": "Software test record: mechanical design"
-    },
-    {
-     "type": "p",
-     "html": "The gearbox and bearing changed the control problem. At low wheel commands, bearing friction could hold the body still through the entire speed change. At higher commands the body kept rotating after the wheel reached its target. The step tests in Section 5.1 gave us a way to choose the initial kick without assuming a linear relationship between wheel speed and body angle."
-    },
-    {
-     "type": "h",
      "id": "res-integration",
      "text": "5.8 Integration"
     },
     {
      "type": "h",
      "id": "",
-     "text": "Procedure"
-    },
-    {
-     "type": "p",
-     "html": "In the final firmware everything runs together: the pointing and turning, the face and touch code as one more job in the 100 Hz loop on core 0, the solar-panel tracker, Bluetooth and telemetry. The face draws into its own frame buffer and never uses the I&sup2;C bus itself, and the arm gestures pause while the panels track, so the parts never fight over the bus or the servos. To check that the slow jobs on core 0 did not disturb the motor, core 1 times every 200 &micro;s motor-loop tick, and the Health log records the slowest tick and the number of late ticks once a second."
-    },
-    {
-     "type": "h",
-     "id": "",
-     "text": "Results"
-    },
-    {
-     "type": "table",
-     "caption": "Table 17. Motor-loop timing with the final firmware (18 restarts that ran at least 1 minute, 125 minutes in all)",
-     "rows": [
-      [
-       {
-        "h": true,
-        "html": "Measurement",
-        "span": 1
-       },
-       {
-        "h": true,
-        "html": "Result",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Slowest tick, 16 of 18 restarts",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "187 to 212 &micro;s (period 200 &micro;s)",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Slowest tick, other 2 restarts",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "553 &micro;s and 45 ms, both in the first 7 s after start-up",
-        "span": 1
-       }
-      ],
-      [
-       {
-        "h": false,
-        "html": "Late ticks per restart",
-        "span": 1
-       },
-       {
-        "h": false,
-        "html": "0 to 7",
-        "span": 1
-       }
-      ]
-     ],
-     "empty": false
-    },
-    {
-     "type": "h",
-     "id": "",
-     "text": "Analysis"
-    },
-    {
-     "type": "p",
-     "html": "Once running, the motor loop keeps its 5 kHz rate with all of the other jobs active: the slowest tick is at most 6% over its period, and only a handful of ticks per session run late, which delays the next motor update by a fraction of a millisecond. The two long ticks happened in the first seconds after start-up, before the motor is allowed to run, so they did no harm, but we did not track down their cause. Some earlier test builds were much worse, with 1 to 2 ms ticks and thousands of late ticks in a session; the final build does not show this."
-    },
-    {
-     "type": "h",
-     "id": "",
-     "text": "Software test record: integration and execution speed"
+     "text": "Earlier bench build"
     },
     {
      "type": "p",
@@ -4700,8 +4552,86 @@
      "empty": false
     },
     {
+     "type": "h",
+     "id": "",
+     "text": "Procedure"
+    },
+    {
+     "type": "p",
+     "html": "In the final firmware everything runs together: the pointing and turning, the face and touch code as one more job in the 100 Hz loop on core 0, the solar-panel tracker, Bluetooth and telemetry. The face draws into its own frame buffer and never uses the I&sup2;C bus itself, and the arm gestures pause while the panels track, so the parts never fight over the bus or the servos. To check that the slow jobs on core 0 did not disturb the motor, core 1 times every 200 &micro;s motor-loop tick, and the Health log records the slowest tick and the number of late ticks once a second."
+    },
+    {
      "type": "p",
      "html": "For the combined N20 build, the corresponding checks are available through <code>test all</code> and the Health page. A timing check compares the change in <code>core1.ticks</code> between two HEALTH timestamps against 5,000 times the elapsed seconds. A one-second window with 5,000 updates can still contain a late tick. The maximum execution time and change in the late counter distinguish an occasional missed deadline from a sustained rate drop."
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Results"
+    },
+    {
+     "type": "table",
+     "caption": "Table 17. Motor-loop timing with the final firmware (18 restarts that ran at least 1 minute, 125 minutes in all)",
+     "rows": [
+      [
+       {
+        "h": true,
+        "html": "Measurement",
+        "span": 1
+       },
+       {
+        "h": true,
+        "html": "Result",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Slowest tick, 16 of 18 restarts",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "187 to 212 &micro;s (period 200 &micro;s)",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Slowest tick, other 2 restarts",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "553 &micro;s and 45 ms, both in the first 7 s after start-up",
+        "span": 1
+       }
+      ],
+      [
+       {
+        "h": false,
+        "html": "Late ticks per restart",
+        "span": 1
+       },
+       {
+        "h": false,
+        "html": "0 to 7",
+        "span": 1
+       }
+      ]
+     ],
+     "empty": false
+    },
+    {
+     "type": "h",
+     "id": "",
+     "text": "Analysis"
+    },
+    {
+     "type": "p",
+     "html": "Once running, the motor loop keeps its 5 kHz rate with all of the other jobs active: the slowest tick is at most 6% over its period, and only a handful of ticks per session run late, which delays the next motor update by a fraction of a millisecond. The two long ticks happened in the first seconds after start-up, before the motor is allowed to run, so they did no harm, but we did not track down their cause. Some earlier test builds were much worse, with 1 to 2 ms ticks and thousands of late ticks in a session; the final build does not show this."
     },
     {
      "type": "h",
@@ -4858,13 +4788,8 @@
      "html": "The protections we could trigger worked every time. Stop always turned the motor off once it reached the satellite, and the angle-mode guards caught every runaway during tuning, mostly while we were trying out gains that overshot. The other three protections never tripped in our testing, so they are only checked by reading the code, and the next step would be to trigger each one on purpose: unplug the gyro, close the ground station mid-turn, and stall core 1. Two more limits are fixed in the design rather than tested: the N20 is never driven above 7 V (the DRV8833 is rated for 10.8 V), and both servos stop 5&deg; short of their end stops."
     },
     {
-     "type": "h",
-     "id": "",
-     "text": "Software test record: safety testing"
-    },
-    {
      "type": "p",
-     "html": "The early alignment fault stopped the brushless driver before normal operation. On the N20, the angle test exercised a different protection mechanism. During the narrow lock-band trial the error grew far enough to shut down the wheel. The 1.5 s command timeout and the half-second Core 0 heartbeat check monitor different failures. A station disconnect can leave both cores running, while a blocked foreground loop can prevent command expiry from running at all."
+     "html": "On the earlier brushless build, the alignment fault stopped the driver before normal operation. On the N20, the angle test exercised a different protection mechanism. During the narrow lock-band trial the error grew far enough to shut down the wheel. The 1.5 s command timeout and the half-second Core 0 heartbeat check monitor different failures. A station disconnect can leave both cores running, while a blocked foreground loop can prevent command expiry from running at all."
     },
     {
      "type": "h",
@@ -4874,11 +4799,6 @@
     {
      "type": "p",
      "html": "The whole system runs from one web page and only needs Python on the laptop. Calibrations are stored on the laptop and sent to the satellite each time it connects, so a satellite that has just been reflashed does not need to be calibrated again."
-    },
-    {
-     "type": "h",
-     "id": "",
-     "text": "Software test record: usability"
     },
     {
      "type": "p",
@@ -5266,7 +5186,7 @@
     },
     {
      "type": "p",
-     "html": "We used the Raspberry Pi Pico SDK, lwIP, CYW43 and BTstack, the course Protothreads implementation and the Bluepad32 revision linked in the repository README. The combined README credits Nina’s motor, sensing and pointing work and Xinrong’s expression and touch work. Ashee led the full firmware merge and wrote substantial sensor and diagnostic code during integration, in addition to the wireless control path and bench testing. Section 8 describes AI assistance used for that work."
+     "html": "We used the Raspberry Pi Pico SDK, lwIP, CYW43 and BTstack, the course Protothreads implementation and the Bluepad32 revision linked in the repository README. Section 8 describes the AI assistance we used."
     },
     {
      "type": "p",

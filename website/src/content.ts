@@ -18,7 +18,7 @@ export const site = {
   reportRepo: 'https://github.com/ashee-b-bansaal/pat-pat-satellite-report',
   courseSite: 'https://ece4760.github.io',
   /* The same report as a plain document page; easier for grading. */
-  reportStyle: 'https://ashee-b-bansaal.github.io/pat-pat-satellite-report/plain_report/',
+  reportStyle: './plain_report/index.html',
 }
 
 export const team = [

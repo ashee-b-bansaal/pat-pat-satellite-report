@@ -9,7 +9,7 @@ import './LiveCad.css'
 
 /*
  * The "drawer-stack" assembly from our Workbench Studio, rebuilt here from the same
- * part models and placements the Pi serves (copied into media/cad/drawer-stack).
+ * part models and placements the Pi serves (copied into media/cad/drawer_stack).
  * Drag to orbit, scroll to zoom; hover to slide the drawer out and take the frame apart.
  * Opened from disk the browser blocks loading the models, so the saved picture shows instead.
  */
@@ -67,8 +67,26 @@ export default function LiveCad({ className = '' }: { className?: string }) {
 
     const loader = new GLTFLoader()
     const cache = new Map<string, Promise<THREE.Group>>()
+    /* From disk the browser refuses to fetch the .glb files, but a <script> still loads,
+       so the same models also ship base64-encoded in models_offline.js. */
+    const offline = location.protocol === 'file:'
+    let packed: Promise<Record<string, string>> | null = null
+    const pack = () => packed ??= new Promise((ok, fail) => {
+      const w = window as unknown as { __drawerStack?: Record<string, string> }
+      if (w.__drawerStack) return ok(w.__drawerStack)
+      const tag = document.createElement('script')
+      tag.src = media('cad/drawer_stack/models_offline.js')
+      tag.onload = () => (w.__drawerStack ? ok(w.__drawerStack) : fail(new Error('no models')))
+      tag.onerror = fail
+      document.head.appendChild(tag)
+    })
+    const fromPack = async (f: string) => {
+      const b64 = (await pack())[f]
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+      return (await loader.parseAsync(bytes.buffer, '')).scene
+    }
     const load = (f: string) => {
-      if (!cache.has(f)) cache.set(f, loader.loadAsync(media(`cad/drawer-stack/${f}`)).then((g) => g.scene))
+      if (!cache.has(f)) cache.set(f, offline ? fromPack(f) : loader.loadAsync(media(`cad/drawer_stack/${f}`)).then((g) => g.scene))
       return cache.get(f)!
     }
     const center = new THREE.Vector3()
