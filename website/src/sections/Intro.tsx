@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { intro, stats } from '../content'
 import { Counter, SectionHead, Text, media } from '../components/ui'
 import Oled from '../components/Oled'
-import ExplodedSat from '../components/ExplodedSat'
+import LiveCad from '../components/LiveCad'
 import './Intro.css'
 
 const TILE = ['yolk', 'tongue', 'sky', 'lilac']
@@ -26,7 +26,7 @@ export default function Intro() {
             <div className="intro__body">
               {intro.body.map((p) => <Text key={p.slice(0, 24)}>{p}</Text>)}
             </div>
-            <ExplodedSat className="intro__cad" />
+            <LiveCad className="intro__cad" />
           </div>
           <ul className="intro__stats">
             {stats.map((s, i) => (

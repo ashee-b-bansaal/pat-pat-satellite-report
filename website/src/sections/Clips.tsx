@@ -25,7 +25,7 @@ export default function Clips() {
       <div className="panel bg-ink pad-y clips">
         <div className="wrap">
           <header className="clips__head">
-            <span className="sh__chip"><span className="sh__n">5</span>Video evidence</span>
+            <span className="sh__chip"><span className="sh__n">5</span>Video evidence from testing</span>
             <Reveal as="h3" className="display clips__title" text="Hover to play" />
           </header>
           <ul className="clips__grid">{clips.map((c, i) => <Clip key={c.src} c={c} i={i} />)}</ul>

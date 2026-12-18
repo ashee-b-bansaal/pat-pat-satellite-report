@@ -17,6 +17,8 @@ export const site = {
   repo: 'https://github.com/sharonxrzhu/pat_pat_satellite',
   reportRepo: 'https://github.com/ashee-b-bansaal/pat-pat-satellite-report',
   courseSite: 'https://ece4760.github.io',
+  /* The same report as a plain document page; easier for grading. */
+  reportStyle: 'https://ashee-b-bansaal.github.io/pat-pat-satellite-report/',
 }
 
 export const team = [
@@ -153,7 +155,7 @@ uint16_t pp_crc16(const uint8_t *data, size_t len) {
   },
   {
     id: 'sw-face', n: '4.6', tag: 'Expression', title: 'A face that eases, blinks and glances', color: 'tongue',
-    text: 'Fixed-point easing moves the eyes between positions; randomized gaze and blink timing make idle movement less repetitive. The default face is Xinrong\'s face.c; a serial command can select Nina\'s alternate eye renderer, eyes.c, shown here.',
+    text: 'Fixed-point easing moves the eyes between positions; randomized gaze and blink timing make idle movement less repetitive. The default face is face.c; a serial command can select the alternate eye renderer, eyes.c, shown here.',
     file: 'satellite_combined/src/eyes.c · lines 145–160',
     code: `for (int side = 0; side < 2; side++) {
     shape_t *s = &t[side];
@@ -174,7 +176,7 @@ uint16_t pp_crc16(const uint8_t *data, size_t len) {
   },
   {
     id: 'sw-remote', n: '4.8', tag: 'Remote', title: 'You feel the pat in your hands', color: 'lilac',
-    text: 'Ashee\'s remote: an EasySMX X15 gamepad pairs with the remote Pico over Bluetooth HID (Bluepad32), and the Pico relays commands to the satellite over Wi-Fi. Pending STOP events go first, and a pat on the satellite comes back as a rumble.',
+    text: 'The remote: an EasySMX X15 gamepad pairs with the remote Pico over Bluetooth HID (Bluepad32), and the Pico relays commands to the satellite over Wi-Fi. Pending STOP events go first, and a pat on the satellite comes back as a rumble.',
     file: 'remote/main.c · lines 179–183, 290–295',
     code: `if (e & GP_B)      { queue_event(CMD_STOP); manual_active = false; }   // STOP first: it wins
 if (e & GP_Y)      queue_event(CMD_AUTO);
@@ -182,7 +184,7 @@ if (e & GP_A)      queue_event(CMD_DANCE);
 if (e & GP_DLEFT)  queue_event(CMD_LEFT);
 if (e & GP_DRIGHT) queue_event(CMD_RIGHT);
 
-// Satellite reports a pat (Xinrong's touch sensor): blink green for ~0.6 s.
+// Satellite reports a pat (touch sensor): blink green for ~0.6 s.
 bool patted = linked && (last_tlm.flags & PP_FLAG_PATTED);
 static bool was_patted;
 if (patted && !was_patted) {
@@ -274,8 +276,8 @@ export const ai = {
 
 export const appendix = {
   permissions: [
-    'TODO: The group approves / does not approve this report for inclusion on the course website.',
-    'TODO: The group approves / does not approve the video for inclusion on the course YouTube channel.',
+    'The group approves this report for inclusion on the course website.',
+    'The group approves the video for inclusion on the course YouTube channel.',
   ],
   /* From report Table 3 (electrical components). Costs still to fill in. */
   parts: [
@@ -299,7 +301,6 @@ export const appendix = {
   references: [
     { label: 'ECE 4760 course page', href: 'https://ece4760.github.io' },
     { label: 'Raspberry Pi Pico SDK', href: 'https://github.com/raspberrypi/pico-sdk' },
-    { label: 'Bluepad32', href: 'https://github.com/ricardoquesada/bluepad32' },
     { label: 'SSD1306 datasheet', href: 'https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf' },
   ],
   schematics: 'report/electrical_con.png',
@@ -309,6 +310,8 @@ export const appendix = {
  * The Pi must be online for the links to work; the pictures are saved copies. */
 export const workbench = {
   base: 'https://dorm-pi.tail603a2c.ts.net/projects/ece',
+  /* Turn on once the Pi lets this site frame it (frame-ancestors). */
+  embed: false,
   note: 'Our CAD assemblies, served from our lab Raspberry Pi. Spin them, open the drawers, follow every wire. Opens in a new tab when the Pi is online.',
   assemblies: [
     { slug: 'final-project', title: 'Final project', meta: '121 parts · 49 wires', img: 'workbench/final_project.jpg', color: 'yolk' },
@@ -318,3 +321,34 @@ export const workbench = {
     { slug: 'drawer-stack', title: 'Stacked drawer', meta: '45 parts · 47 wires', img: 'workbench/drawer_stack.jpg', color: 'lilac' },
   ],
 }
+
+/* Appendix: who did what. Ashee's line is as she gave it; Nina's and Xinrong's come from their rows in report Table 24. */
+export const workDistribution = [
+  {
+    name: 'Ashee B Bansaal', netid: 'ab3235', color: 'yolk',
+    items: [
+      'Software, the majority of it: firmware architecture, motion control, sensor processing, autonomous light tracking, interactive behavior, OLED expressions, wireless communication, the remote controller, gesture-control exploration, and system integration and mode arbitration.',
+      'Combined the software written by Xinrong and Nina into the final firmware.',
+      'Helped with the hardware wiring.',
+      'Did much of the sensor testing.',
+      'Designed a CAD enclosure for the joystick remote, which we later dropped.',
+    ],
+  },
+  {
+    name: 'Nina Drummond', netid: 'nhd28', color: 'tongue',
+    items: [
+      'Designed the satellite CAD: frame, drawers, solar-panel mounts, printed axle and stand, and the reaction wheel\'s N20 motor mount and hub.',
+      'Chose the parts and the pin map for the satellite electronics.',
+      'Testing and tuning: measured the gyro sign and scale, the wheel direction and the light-angle sign; ran the light-angle and solar-panel calibrations; measured the bearing stiction and tuned angle mode.',
+    ],
+  },
+  {
+    name: 'Xinrong Zhu', netid: 'xz875', color: 'lilac',
+    items: [
+      'Wired the satellite and built the final protoboard connecting all components, and assembled the build.',
+      'Tested each component after connecting it to the board to verify that it worked.',
+      'Programmed the touch sensor and designed the facial expressions for the OLED display.',
+      'CAD design: refined the models to fit screws in the flywheel and the touch sensor in the face mount, and adjusted tolerances so the parts fit together.',
+    ],
+  },
+]

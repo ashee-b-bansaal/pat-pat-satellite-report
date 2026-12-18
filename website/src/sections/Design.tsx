@@ -49,7 +49,7 @@ const MATH: Record<string, React.ReactNode> = {
 /* ---------- system architecture ---------- */
 interface Node { id: string; x: number; y: number; w: number; h: number; title: string; sub: string; color: string; info: string }
 const NODES: Node[] = [
-  { id: 'pad', x: 20, y: 150, w: 170, h: 96, title: 'Controller', sub: 'EasySMX X15 gamepad', color: 'lilac', info: 'Ashee\'s joystick remote. Talks Bluetooth HID to the remote Pico; a short rumble acknowledges one-shot commands and a pat on the satellite comes back as a rumble.' },
+  { id: 'pad', x: 20, y: 150, w: 170, h: 96, title: 'Controller', sub: 'EasySMX X15 gamepad', color: 'lilac', info: 'The joystick remote. Talks Bluetooth HID to the remote Pico; a short rumble acknowledges one-shot commands and a pat on the satellite comes back as a rumble.' },
   { id: 'remote', x: 270, y: 140, w: 200, h: 116, title: 'Remote Pico 2 W', sub: 'BT → Wi-Fi bridge', color: 'yolk', info: 'Runs Bluepad32 for the controller and joins the satellite’s Wi-Fi as a station. Sends 16-byte UDP commands, retries, keeps loss and latency stats.' },
   { id: 'sat', x: 560, y: 110, w: 250, h: 176, title: 'Satellite Pico 2 W', sub: 'Wi-Fi access point', color: 'tomato', info: 'Runs the access point and the motion and interaction logic. Core 0: 100 Hz pointing loop, solar tracker, face and touch, wireless link and 10 Hz telemetry. Core 1: wheel motor at 5 kHz and the two light sensors. A ground station on a laptop also connects over Bluetooth or Wi-Fi.' },
   { id: 'wheel', x: 900, y: 20, w: 180, h: 74, title: 'Reaction wheel', sub: 'N20 + DRV8833', color: 'cobalt', info: 'The motor the control loop drives. Spinning it turns the body the other way.' },

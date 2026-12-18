@@ -56,3 +56,11 @@
 .refs { padding-left: 20px; display: grid; gap: 8px; font-size: 18px; }
 .refs a { font-weight: 700; text-underline-offset: 4px; }
 .schem { width: 100%; border: 2px solid var(--ink); border-radius: 12px; background: #fff; } .checks li.is-todo { list-style: none; display: block; }
+
+.wd { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.wd__card { padding: 20px 22px; display: grid; gap: 6px; align-content: start; }
+.wd__name { font-size: clamp(28px, 2.4vw, 40px); margin: 0; }
+.wd__id { font-size: 13px; opacity: .7; }
+.wd__card ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 15px; line-height: 1.45; }
+@media (max-width: 900px) { .wd { grid-template-columns: 1fr; } }
+.aps .writeup .wu__table, .aps .writeup .wu__fig { margin-top: 18px; }

@@ -8,16 +8,12 @@ export default function Nav() {
   const [shown, setShown] = useState(false)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('')
-  const ring = useRef<SVGCircleElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const btn = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const onScroll = () => {
       setShown(window.scrollY > window.innerHeight * 0.7)
-      const max = document.documentElement.scrollHeight - window.innerHeight
-      const p = max > 0 ? window.scrollY / max : 0
-      if (ring.current) ring.current.style.strokeDashoffset = String(100 - p * 100)
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     onScroll()
@@ -63,10 +59,7 @@ export default function Nav() {
           <span>{current?.label ?? site.title}</span>
         </span>
         <button ref={btn} className="pill__menu" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="menu">
-          <svg viewBox="0 0 36 36" aria-hidden="true">
-            <circle cx="18" cy="18" r="15.9" pathLength="100" className="pill__track" />
-            <circle ref={ring} cx="18" cy="18" r="15.9" pathLength="100" className="pill__ring" />
-          </svg>
+          <span className={`burger ${open ? 'is-x' : ''}`} aria-hidden="true"><i /><i /><i /></span>
           <span>{open ? 'Close' : 'Contents'}</span>
         </button>
       </nav>
@@ -86,6 +79,9 @@ export default function Nav() {
               </li>
             ))}
           </ol>
+          <a className="menu__report" href={site.reportStyle} target="_blank" rel="noopener">
+            <span className="mono">↗</span>Report-style version, easier for grading
+          </a>
         </div>
       </div>
     </>

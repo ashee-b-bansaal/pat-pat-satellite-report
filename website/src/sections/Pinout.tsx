@@ -6,7 +6,7 @@ import './Pinout.css'
 const LEFT = ['GP0', 'GP1', 'GND', 'GP2', 'GP3', 'GP4', 'GP5', 'GND', 'GP6', 'GP7', 'GP8', 'GP9', 'GND', 'GP10', 'GP11', 'GP12', 'GP13', 'GND', 'GP14', 'GP15']
 const RIGHT = ['VBUS', 'VSYS', 'GND', '3V3_EN', '3V3', 'VREF', 'GP28', 'GND', 'GP27', 'GP26', 'RUN', 'GP22', 'GND', 'GP21', 'GP20', 'GP19', 'GP18', 'GND', 'GP17', 'GP16']
 
-/* What the satellite board uses each pin for: Table 4 of the report (Xinrong's wiring). */
+/* What the satellite board uses each pin for: Table 4 of the report. */
 const USE: Record<string, { what: string; group: string }> = {
   GP0: { what: 'I²C0 SDA: MPU6050 gyro + SSD1306 OLED', group: 'i2c' },
   GP1: { what: 'I²C0 SCL: MPU6050 gyro + SSD1306 OLED', group: 'i2c' },
@@ -66,10 +66,6 @@ export default function Pinout() {
             <div className="po__readout card mono" aria-live="polite">
               {info ? <><b>{hover}</b> → {info.what}</> : hover ? <><b>{hover}</b> → unused</> : 'hover a pin…'}
             </div>
-            <figure className="po__schem card">
-              <a href={media('report/electrical_con.png')} target="_blank" rel="noopener"><img src={media('report/electrical_con.png')} alt="Overall electrical schematic of the satellite" loading="lazy" /></a>
-              <figcaption className="mono">Figure 18. Overall electrical schematic (Xinrong). Click to enlarge.</figcaption>
-            </figure>
           </div>
           <div className="po__board" aria-label="Raspberry Pi Pico 2 W pinout with the pins the satellite uses highlighted">
             <div className="po__pcb">
@@ -81,6 +77,10 @@ export default function Pinout() {
             <ol className="po__col po__col--l">{LEFT.map((n, i) => pin(n, i, 'l'))}</ol>
             <ol className="po__col po__col--r">{RIGHT.map((n, i) => pin(n, i, 'r'))}</ol>
           </div>
+          <figure className="po__schem card">
+              <a href={media('report/electrical_con.png')} target="_blank" rel="noopener"><img src={media('report/electrical_con.png')} alt="Overall electrical schematic of the satellite" loading="lazy" /></a>
+              <figcaption className="mono">Figure 18. Overall electrical schematic. Click to enlarge.</figcaption>
+            </figure>
         </div>
       </div>
     </div>

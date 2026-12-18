@@ -71,6 +71,12 @@ function render(b: Block, i: number) {
   }
 }
 
+/* Blocks from one report section, for showing a single table or figure elsewhere. */
+export function reportBlocks(id: string, keep: (b: Block) => boolean) {
+  return (sections[id]?.blocks ?? []).filter(keep).map(render)
+}
+export type { Block }
+
 export default function Writeup({ id, label }: { id: string; label?: string }) {
   const sec = sections[id]
   const [open, setOpen] = useState(false)

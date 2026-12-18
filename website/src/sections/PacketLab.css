@@ -89,3 +89,8 @@
   .bytes__row { grid-template-columns: repeat(9, minmax(0, 1fr)); row-gap: 8px; }
   .byte span { font-size: 13px; }
 }
+
+.lab__what { margin: 6px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: w; }
+.lab__what li { padding: 16px 18px; border-radius: var(--r-m, 16px); border: 2px solid currentColor; font-size: 15px; line-height: 1.5; }
+.lab__what b { display: block; margin-bottom: 4px; color: var(--yolk); }
+@media (max-width: 900px) { .lab__what { grid-template-columns: 1fr; } }

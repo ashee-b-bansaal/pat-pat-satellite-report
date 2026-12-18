@@ -1,11 +1,11 @@
-.po { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(40px, 6vw, 100px); align-items: center; }
+.po { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(40px, 6vw, 100px); align-items: start; }
 .po__copy { display: grid; gap: 22px; align-content: start; }
 .po__copy .sh__chip { justify-self: start; }
 .po__title { font-size: clamp(60px, 7.6vw, 130px); }
 .po__legend { display: flex; flex-wrap: wrap; gap: 8px; }
 .po__chip { height: 40px; padding: 0 16px; border-radius: 999px; border: var(--rim) solid var(--ink); font: 700 15px/1 var(--text); transition: transform var(--hover), box-shadow .3s; }
 .po__chip.is-on { box-shadow: var(--extrude-s); transform: translateY(-3px) rotate(-2deg); }
-.po__readout { padding: 16px 18px; background: var(--oled); color: var(--sky); font-size: 15px; min-height: 56px; }
+.po__readout { padding: 16px 18px; background: var(--oled); color: var(--sky); font-size: 15px; height: 84px; overflow: hidden; }
 .po__readout b { color: var(--yolk); }
 
 .po__board { position: relative; display: grid; grid-template-columns: 1fr 200px 1fr; align-items: stretch; }
@@ -29,7 +29,7 @@
 .pin.is-used .pin__name { opacity: 1; font-weight: 700; }
 .pin.is-lit .pin__use { opacity: 1; }
 .pin.is-hover .pin__pad, .pin.is-lit.is-hover .pin__pad { transform: scale(1.5); }
-.pin.is-hover .pin__use { transform: scale(1.08); }
+.pin.is-hover .pin__use { box-shadow: 0 0 0 3px var(--ink); }
 .g-i2c .pin__use, .g-i2c.is-lit .pin__pad { background: var(--sky); }
 .g-motor .pin__use, .g-motor.is-lit .pin__pad { background: var(--yolk); }
 .g-face .pin__use, .g-face.is-lit .pin__pad { background: var(--tongue); }
@@ -42,6 +42,11 @@
   .pin__use { white-space: normal; }
 }
 .pin:focus-visible { outline: 3px solid var(--yolk); outline-offset: 2px; border-radius: 6px; }
-.po__schem { margin: 18px 0 0; padding: 10px; }
+.po__schem { grid-column: 1 / -1; margin: 0; padding: 14px; }
 .po__schem img { width: 100%; border-radius: 10px; border: 2px solid var(--ink); background: #fff; }
 .po__schem figcaption { font-size: 12px; margin-top: 8px; opacity: .7; }
+/* keep long pin labels inside the column (full text shows in the readout) */
+.po__col { min-width: 0; }
+.pin { min-width: 0; }
+.pin__use { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.po { overflow-x: clip; }

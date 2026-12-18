@@ -42,7 +42,7 @@ export default function Software() {
     const cards = Array.from(el.querySelectorAll<HTMLElement>('.stack__card'))
     const sts = cards.slice(0, -1).map((card, i) => {
       const next = cards[i + 1]
-      const tween = gsap.to(card.querySelector('.stack__inner'), { scale: .9, rotate: i % 2 ? 2 : -2, filter: 'brightness(.82)', ease: 'none' })
+      const tween = gsap.to(card.querySelector('.stack__inner'), { scale: .9, rotate: i % 2 ? 2 : -2, ease: 'none' })
       return ScrollTrigger.create({ trigger: next, start: 'top bottom', end: 'top 15%', scrub: true, animation: tween })
     })
     return () => sts.forEach((s) => { s.animation?.kill(); s.kill() })

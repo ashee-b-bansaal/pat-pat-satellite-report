@@ -11,7 +11,7 @@ export default function Moods() {
           <header className="moods__head">
             <span className="sh__chip"><span className="sh__n">4.6</span>OLED expressions</span>
             <Reveal as="h3" className="display moods__title" text={'Eight moods,\none tiny screen'} />
-            <p className="moods__lead">The eight states of report Table 3. Each face runs a browser port of Nina’s alternate eye renderer, <code className="mono">eyes.c</code>; on the satellite the default face is Xinrong’s <code className="mono">face.c</code>. Move your mouse; they look.</p>
+            <p className="moods__lead">The eight states of report Table 3. Each face runs a browser port of our alternate eye renderer, <code className="mono">eyes.c</code>; on the satellite the default face is <code className="mono">face.c</code>. Move your mouse; they look.</p>
           </header>
           <ul className="moods">
             {modes.map((m, i) => (

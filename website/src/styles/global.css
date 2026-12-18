@@ -133,3 +133,7 @@ p { text-wrap: pretty; }
 .counter__unit { font-size: .42em; margin-left: .12em; letter-spacing: .02em; }
 /* focus ring stays visible on blue panels */
 .bg-cobalt :focus-visible, .menu :focus-visible { outline-color: var(--yolk); }
+
+.gradebar { margin: 0; padding: 10px clamp(16px, 3vw, 32px); background: var(--ink); color: var(--paper); font: 600 15px/1.4 var(--text); text-align: center; }
+.gradebar a { color: var(--yolk); text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+.gradebar__tip { opacity: .7; }

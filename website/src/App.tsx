@@ -15,7 +15,7 @@ import Journey from './sections/Journey'
 import Closing from './sections/Closing'
 import Footer from './sections/Footer'
 import { Ticker } from './components/ui'
-import { tickerWords } from './content'
+import { site, tickerWords } from './content'
 import Oled from './components/Oled'
 
 export default function App() {
@@ -27,6 +27,11 @@ export default function App() {
       <Preloader onDone={() => setBooted(true)} />
       <Nav />
       <main className="site-main">
+        <p className="gradebar">
+          For grading, the report-style version may be easier to read:{' '}
+          <a href={site.reportStyle} target="_blank" rel="noopener">open the report-style website ↗</a>
+          <span className="gradebar__tip"> (also in the Contents menu)</span>
+        </p>
         <Hero booted={booted} />
         <div className="section blockband" aria-hidden="true">
           <Ticker variant="blocks" tilt={-2.5} speed={70}
@@ -35,13 +40,13 @@ export default function App() {
               : w)} />
         </div>
         <Intro />
+        <Clips />
         <Design />
         <Hardware />
         <Software />
         <Moods />
         <PacketLab />
         <Results />
-        <Clips />
         <Journey />
         <Closing />
       </main>
