@@ -30,7 +30,7 @@ export default function App() {
         <p className="gradebar">
           For grading, the report-style version may be easier to read:{' '}
           <a href={site.reportStyle} target="_blank" rel="noopener">open the report-style website ↗</a>
-          <span className="gradebar__tip"> (also in the Contents menu)</span>
+          <span className="gradebar__tip"> (also the yellow “Report view” button in the top bar)</span>
         </p>
         <Hero booted={booted} />
         <div className="section blockband" aria-hidden="true">

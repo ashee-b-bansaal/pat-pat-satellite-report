@@ -2920,7 +2920,7 @@
     },
     {
      "type": "p",
-     "html": "<strong>Host tests.</strong> The first simulation is a set of host tests in C. Its physics is a rigid body on a bearing with Coulomb friction and stiction, turned by a reaction wheel on a motor with back-EMF and a current limit, stepped every 0.5 ms. Two light sensors see a lamp by the cosine of their angle (45&deg; either side of the front), plus room light and noise, and the gyro reading is rounded and has a small bias. The firmware's own pointing, angle-mode and solar-panel code runs unchanged in this loop, at its real rates. Each of 15 scenarios is run with 5 random seeds, varying the bearing friction, the body's inertia, the motor's resistance and the light. Re-running it for this report gave 4909 checks with 93 failures: 80 turns that took longer than their settling-time limit, 11 that ended further off than their limit, one moving-light case with sealed bearings, and one check that the light tracker stops in the dark. The model was written for the original brushless motor and the first wheel, so it found logic bugs before we had hardware but cannot predict how the N20 build behaves."
+     "html": "<strong>Host tests.</strong> The first simulation is a set of host tests in C. Its physics is a rigid body on a bearing with Coulomb friction and stiction, turned by a reaction wheel on a motor with back-EMF and a current limit, stepped every 0.5 ms. Two light sensors see a lamp by the cosine of their angle (45&deg; either side of the front), plus room light and noise, and the gyro reading is rounded and has a small bias. The firmware's own pointing, angle-mode and solar-panel code runs unchanged in this loop, at its real rates. Each of 15 scenarios is run with 5 fixed noise seeds (0 to 4), varying the bearing friction, the body's inertia, the motor's resistance and the light. Re-running it for this report gave 4909 checks with 93 failures: 80 turns that took longer than their settling-time limit, 11 that ended further off than their limit, one moving-light case with sealed bearings, and one check that the light tracker stops in the dark. The model was written for the original brushless motor and the first wheel, so it found logic bugs before we had hardware but cannot predict how the N20 build behaves."
     },
     {
      "type": "p",
@@ -3261,7 +3261,7 @@
     },
     {
      "type": "p",
-     "html": "The 3° entry criterion applies when the controller first locks. The body can still coast before friction stops it, and correction resumes only outside 6°. A final 4.3° error is therefore consistent with the state machine. These errors use the onboard gyro reference. The independent one-turn calibration check in Section 4.3 indicates the scale uncertainty."
+     "html": "The 3° entry criterion applies when the controller first locks. The body can still coast before friction stops it, and correction resumes only outside 6°. A final 4.3° error is therefore consistent with the state machine. These errors use the onboard gyro reference. The one-turn calibration check under Gyro calibration above indicates the scale uncertainty."
     },
     {
      "type": "h",
@@ -3279,7 +3279,7 @@
     },
     {
      "type": "p",
-     "html": "Every run checks the last time the absolute pointing error exceeded 5°, the final absolute error against the scenario limit, and a peak relative wheel speed under 2,300 rpm. The simulated −90° and +60° cases each have an 8 s settling limit and a 4° final-error limit. With the source behind at +170°, the limits are 25 s sealed and 15 s with seals out, with a 4° final-error limit for both. Across the full suite, 4,050 of 4,055 assertions passed. All five failures were the same sealed-bearing settling test, once per seed."
+     "html": "Every run checks the last time the absolute pointing error exceeded 5°, the final absolute error against the scenario limit, and a peak relative wheel speed under 2,300 rpm. The simulated −90° and +60° cases each have an 8 s settling limit and a 4° final-error limit. With the source behind at +170°, the limits are 25 s sealed and 15 s with seals out, with a 4° final-error limit for both. Across the full suite, 4,050 of 4,055 assertions passed. All five failures were the same sealed-bearing settling test, once per seed. This is the run we saved before changing motors; the re-run for this report, described in the introduction, gave 4,909 checks with 93 failures."
     },
     {
      "type": "table",

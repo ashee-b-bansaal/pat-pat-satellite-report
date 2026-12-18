@@ -58,6 +58,7 @@ export default function Nav() {
           <span className="mono">{current?.n ?? '00'}</span>
           <span>{current?.label ?? site.title}</span>
         </span>
+        <a className="pill__report" href={site.reportStyle} target="_blank" rel="noopener" title="Report-style version, easier for grading">Report view ↗</a>
         <button ref={btn} className="pill__menu" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="menu">
           <span className={`burger ${open ? 'is-x' : ''}`} aria-hidden="true"><i /><i /><i /></span>
           <span>{open ? 'Close' : 'Contents'}</span>
@@ -70,6 +71,9 @@ export default function Nav() {
             <Oled mood="happy" className="menu__face" />
             <p className="label">{site.course}</p>
           </div>
+          <a className="menu__report" href={site.reportStyle} target="_blank" rel="noopener">
+            Open the report-style version <span className="mono">(easier for grading) ↗</span>
+          </a>
           <ol className="menu__list">
             {toc.map((t, i) => (
               <li key={t.id}>
@@ -79,9 +83,6 @@ export default function Nav() {
               </li>
             ))}
           </ol>
-          <a className="menu__report" href={site.reportStyle} target="_blank" rel="noopener">
-            <span className="mono">↗</span>Report-style version, easier for grading
-          </a>
         </div>
       </div>
     </>
